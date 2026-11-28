@@ -298,7 +298,7 @@
     $('btn-midi').onclick = function () { P.Midi.connect(midiCb); };
 
     // desbloquear o áudio ao primeiro gesto (iOS Safari) e sempre que for suspenso
-    ['pointerdown', 'touchend', 'mousedown', 'keydown', 'click'].forEach(function (ev) {
+    ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'keydown', 'click'].forEach(function (ev) {
       document.addEventListener(ev, function () { P.Audio.unlock(); }, true);
     });
     document.addEventListener('visibilitychange', function () {
