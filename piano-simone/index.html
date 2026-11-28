@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7c4dff">
+<title>Piano da Simone</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="rotate-hint" role="status">
+  <span class="rot-ico">📱</span>
+  <span>Roda o ecrã para teres teclas maiores!</span>
+  <button id="rotate-close" aria-label="Fechar">✕</button>
+</div>
+
+<!-- ===== Ecrã inicial ===== -->
+<section id="home" class="screen active">
+  <header class="home-head">
+    <h1 class="logo"><span class="logo-ico">🎹</span> <span class="l1">Piano</span> <span class="l2">da</span> <span class="l3">Simone</span></h1>
+    <div class="home-actions">
+      <button class="big-btn btn-free" id="btn-free"><span>🎶</span> Piano livre</button>
+      <button class="big-btn btn-quiz" id="btn-quiz"><span>❓</span> Adivinha a nota</button>
+    </div>
+    <div class="home-stars" id="home-stars" title="Estrelas ganhas"></div>
+  </header>
+  <main id="song-list" class="song-list"></main>
+  <footer class="home-foot">
+    <button id="btn-midi" class="link-btn" hidden>🎛️ Ligar teclado MIDI</button>
+    <span id="midi-status"></span>
+  </footer>
+</section>
+
+<!-- ===== Ecrã da música ===== -->
+<section id="song" class="screen">
+  <header class="topbar">
+    <button class="icon-btn" id="song-back" aria-label="Voltar">←</button>
+    <div class="song-title" id="song-title"></div>
+    <div class="seg" id="mode-seg" role="group" aria-label="Modo">
+      <button data-mode="listen">👂 <span>Ouvir</span></button>
+      <button data-mode="learn">🐢 <span>Aprender</span></button>
+      <button data-mode="play">🎮 <span>Tocar</span></button>
+    </div>
+    <button class="icon-btn" id="song-restart" aria-label="Recomeçar" title="Recomeçar">↻</button>
+    <button class="icon-btn" id="song-pause" aria-label="Pausa" title="Pausa">⏸</button>
+    <button class="icon-btn" id="song-options" aria-label="Opções" title="Opções">⚙</button>
+  </header>
+  <div class="progress"><i id="song-progress"></i></div>
+  <div class="stage">
+    <div id="song-kb"></div>
+    <div class="hud">
+      <div class="legend" id="legend">
+        <span class="lg lg-r"><i></i>Mão direita</span>
+        <span class="lg lg-l" id="legend-l"><i></i>Mão esquerda</span>
+      </div>
+      <div class="score-box" id="score-box"></div>
+      <div class="wait-hint" id="wait-hint">Carrega nas teclas iluminadas 👇</div>
+      <div class="countdown" id="countdown"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="paused-badge" id="paused-badge">Em pausa ⏸</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="start-card">
+    <div class="card">
+      <button class="card-close" id="start-close" aria-label="Fechar">✕</button>
+      <h2 id="start-title"></h2>
+      <div class="composer" id="start-composer"></div>
+      <div class="tip" id="start-tip"></div>
+      <div class="opts">
+        <div class="opt" id="opt-hands">
+          <label>Mãos</label>
+          <div class="seg" id="hands-seg">
+            <button data-hands="R"><i class="dot dot-r"></i>Direita</button>
+            <button data-hands="L"><i class="dot dot-l"></i>Esquerda</button>
+            <button data-hands="B">Ambas</button>
+          </div>
+        </div>
+        <div class="opt">
+          <label>Velocidade</label>
+          <div class="seg" id="speed-seg">
+            <button data-speed="0.5">🐌 50%</button>
+            <button data-speed="0.75">75%</button>
+            <button data-speed="1">🐇 100%</button>
+          </div>
+        </div>
+        <div class="opt">
+          <label>Nomes das notas</label>
+          <div class="seg" id="labels-seg">
+            <button data-labels="1">Dó Ré Mi</button>
+            <button data-labels="0">Esconder</button>
+          </div>
+        </div>
+      </div>
+      <div class="mode-btns">
+        <button class="mode-btn m-listen" data-mode="listen"><b>👂 Ouvir</b><small>Ouve a música primeiro</small></button>
+        <button class="mode-btn m-learn" data-mode="learn"><b>🐢 Aprender</b><small>A música espera por ti</small></button>
+        <button class="mode-btn m-play" data-mode="play"><b>🎮 Tocar</b><small>Toca no ritmo certo!</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="results">
+    <div class="card results-card">
+      <div class="res-stars" id="res-stars"></div>
+      <h2 id="res-title"></h2>
+      <p id="res-msg"></p>
+      <div class="res-stats" id="res-stats"></div>
+      <div class="res-btns">
+        <button class="big-btn" id="res-again">↻ Outra vez</button>
+        <button class="big-btn btn-alt" id="res-next"></button>
+        <button class="big-btn btn-ghost" id="res-menu">🏠 Músicas</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Piano livre ===== -->
+<section id="free" class="screen">
+  <header class="topbar">
+    <button class="icon-btn" id="free-back" aria-label="Voltar">←</button>
+    <div class="song-title">🎶 Piano livre</div>
+    <button class="pill-btn" id="free-labels">Dó Ré Mi</button>
+  </header>
+  <div class="free-msg">
+    <p class="free-big">Toca o que quiseres, Simone! 🎵</p>
+    <p class="free-small">No computador: teclas <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> … e <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> … (setas ← → mudam de oitava)</p>
+  </div>
+  <div class="stage free-stage"><div id="free-kb"></div></div>
+</section>
+
+<!-- ===== Adivinha a nota ===== -->
+<section id="quiz" class="screen">
+  <header class="topbar">
+    <button class="icon-btn" id="quiz-back" aria-label="Voltar">←</button>
+    <div class="song-title">❓ Adivinha a nota</div>
+    <div class="quiz-score">🔥 <b id="quiz-streak">0</b> <small>seguidas</small> · 🏆 <b id="quiz-best">0</b></div>
+  </header>
+  <div class="quiz-body">
+    <div class="quiz-q" id="quiz-q"></div>
+    <div class="quiz-opts" id="quiz-opts"></div>
+    <div class="quiz-fb" id="quiz-fb"></div>
+  </div>
+  <div class="stage quiz-stage"><div id="quiz-kb"></div></div>
+</section>
+
+<canvas id="confetti"></canvas>
+
+<script src="js/songformat.js"></script>
+<script src="js/songs/level1.js" onerror="void 0"></script>
+<script src="js/songs/level2.js" onerror="void 0"></script>
+<script src="js/songs/level3.js" onerror="void 0"></script>
+<script src="js/songs/level4.js" onerror="void 0"></script>
+<script src="js/songs/level5.js" onerror="void 0"></script>
+<script src="js/audio.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/game.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
