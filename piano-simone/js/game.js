@@ -24,13 +24,28 @@
     this.song = null; this.notes = []; this.steps = [];
     this.paused = false; this.raf = 0; this.done = true; this.pos = -2; this.total = 0; this.barLen = 4; this.pickup = 0;
     this.onFinish = null; this.showNames = true;
+    this.view = kb; this.fb = null; this.instrument = 'piano';
+    this.acc = true; this.use4 = false; this.metro = false; this.loadKey = '';
     this._frame = function () { self.frame(); };
-    kb.onLayout = function () { self.resize(); };
+    kb.onLayout = function () { if (self.view === kb) self.resize(); };
     this.resize();
   }
 
+  /* 'piano' ou 'violin' (precisa de this.fb = Piano.Fingerboard) */
+  Game.prototype.setInstrument = function (inst) {
+    var self = this;
+    if (inst === 'violin' && !this.fb) inst = 'piano';
+    this.stop();
+    this.instrument = inst;
+    this.view = inst === 'violin' ? this.fb : this.kb;
+    if (this.fb) this.fb.onLayout = function () { if (self.view === self.fb) self.resize(); };
+    this.view.top.appendChild(this.canvas);
+    this.resize();
+  };
+  Game.prototype.isViolin = function () { return this.instrument === 'violin'; };
+
   Game.prototype.resize = function () {
-    var w = this.kb.width, h = this.kb.top.clientHeight;
+    var w = this.view.width, h = this.view.top.clientHeight;
     if (!w || !h) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (w * dpr > 8000) dpr = 1;
@@ -43,6 +58,8 @@
   Game.prototype.load = function (song) {
     this.stop();
     this.song = song;
+    this.loadKey = [song.id, this.instrument, this.acc, this.use4].join('|');
+    if (this.isViolin()) return this.loadViolin(song);
     var notes = [], total = 0, min = 127, max = 0;
     function add(str, hand) {
       var tr = PianoSongs.parseTrack(str);
@@ -70,15 +87,43 @@
     this.draw();
   };
 
+  /* violino: só a melodia (nota de cima), cada nota com corda e dedo; a mão esquerda é acompanhamento de piano */
+  Game.prototype.loadViolin = function (song) {
+    var V = P.Violin, mel = V.melody(song), use4 = this.use4, notes = [], total = mel.total;
+    mel.events.forEach(function (e) {
+      var pos = V.map(e.midi, use4);
+      if (!pos) return;
+      notes.push({ midi: e.midi, start: e.start, dur: e.dur, hand: 'R', s: pos.s, semi: pos.semi, fin: pos.finger });
+    });
+    this.hasLeft = !!(song.left && String(song.left).trim());
+    if (this.hasLeft && this.acc) {
+      var tr = PianoSongs.parseTrack(song.left);
+      total = Math.max(total, tr.total);
+      tr.events.forEach(function (ev) {
+        ev.midi.forEach(function (m) { notes.push({ midi: m, start: ev.start, dur: ev.dur, hand: 'L', acc: true }); });
+      });
+    }
+    notes.sort(function (a, b) { return a.start - b.start || a.midi - b.midi; });
+    this.notes = notes; this.total = total;
+    this.melody = notes.filter(function (n) { return !n.acc; });
+    this.spell = V.spelling(song.right);
+    this.fb.setSpelling(this.spell);
+    this.barLen = PianoSongs.barLength(song) || 4;
+    this.pickup = song.pickup || 0;
+    this.pos = -2; this.mode = null; this.done = true; this.vnKey = null;
+    this.lightKeys();
+    this.draw();
+  };
+
   Game.prototype.start = function (mode) {
     var self = this, song = this.song;
     if (!song) return;
     this.stop();
     this.mode = mode;
     this.rate = song.bpm / 60 * this.speed;                 // tempos por segundo
-    var hands = this.hasLeft ? this.hands : 'R';
+    var hands = this.hasLeft ? this.hands : 'R', violin = this.isViolin();
     this.notes.forEach(function (n) {
-      n.user = mode !== 'listen' && (hands === 'B' || hands === n.hand);
+      n.user = mode !== 'listen' && (violin ? !n.acc : (hands === 'B' || hands === n.hand));
       n.state = 0; n.sched = false;
     });
     // passos (modo Aprender): notas do utilizador agrupadas por instante
@@ -93,13 +138,26 @@
     this.userTotal = this.notes.filter(function (n) { return n.user; }).length;
 
     // entrada / contagem
-    var lead = 2; this.clicks = [];
-    if (mode === 'play') {
-      var ts = song.timeSig, unit = (ts[1] === 8 && ts[0] % 3 === 0) ? 1.5 : 4 / ts[1];
+    // (no violino também há contagem antes de Ouvir, para preparar o instrumento)
+    var lead = 2; this.clicks = []; this.clickIdx = 0;
+    var ts = song.timeSig, unit = (ts[1] === 8 && ts[0] % 3 === 0) ? 1.5 : 4 / ts[1];
+    var perBar = Math.max(1, Math.round(this.barLen / unit));
+    var countIn = mode === 'play' || (violin && mode === 'listen');
+    var metro = this.metro && mode !== 'learn';
+    this.hasCount = countIn;
+    if (countIn) {
       lead = this.barLen + (this.pickup > 0 ? Math.max(0, this.barLen - this.pickup) : 0);
       while (lead / this.rate < 1.6) lead += this.barLen;
-      var perBar = Math.max(1, Math.round(this.barLen / unit));
-      for (var i = 0, p = -lead; p < -1e-6; p += unit, i++) this.clicks.push({ pos: p, n: (i % perBar) + 1, done: false });
+    }
+    if (countIn || metro) {
+      // grelha de tempos alinhada com os compassos (o 1.º tempo completo é em this.pickup)
+      var k0 = Math.ceil((-lead - this.pickup) / unit - 1e-6), end = metro ? this.total - 1e-6 : -1e-6;
+      for (var k = k0; ; k++) {
+        var p = this.pickup + k * unit;
+        if (p > end || this.clicks.length > 4000) break;
+        if (p < 0 && !countIn) continue;
+        this.clicks.push({ pos: p, n: (((k % perBar) + perBar) % perBar) + 1, count: p < -1e-6 });
+      }
     }
     this.pos = -lead; this.base = this.pos; this.anchor = nowSec();
     this.waiting = false; this.paused = false; this.done = false;
@@ -118,7 +176,7 @@
     cancelAnimationFrame(this.raf); this.raf = 0;
     this.done = true;
     if (P.Audio) P.Audio.stopAll();
-    this.kb.clear();
+    this.view.clear();
     if (this.els) {
       this.els.countdown.textContent = '';
       this.els.waitHint.classList.remove('show');
@@ -144,11 +202,17 @@
   Game.prototype.expected = function () {
     var s = this.steps[this.stepIdx];
     if (this.mode !== 'learn' || !s) return [];
+    if (this.isViolin()) return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return { string: n.s, semi: n.semi, finger: n.fin, midi: n.midi }; });
     return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return n.midi; });
   };
 
   /* ---------- entrada do utilizador ---------- */
-  Game.prototype.onNote = function (midi) {
+  Game.prototype.flashKey = function (midi, cls, spot) {
+    if (this.isViolin()) { if (spot) this.fb.flash(spot.s, spot.semi, cls); }
+    else this.kb.flash(midi, cls);
+  };
+  /* spot = { s, semi } quando a nota vem do braço do violino */
+  Game.prototype.onNote = function (midi, spot) {
     if (this.done || this.paused) return;
     if (this.mode === 'learn') {
       var s = this.steps[this.stepIdx];
@@ -158,7 +222,7 @@
       if (hit) {
         if (s.got[midi]) return;
         s.got[midi] = true; hit.state = 1; this.nDone++;
-        this.kb.flash(midi, 'ok');
+        this.flashKey(midi, 'ok', spot);
         var all = s.notes.every(function (n) { return s.got[n.midi]; });
         if (all) {
           this.pos = Math.max(this.pos, s.start);
@@ -171,7 +235,7 @@
         this.updateHud();
       } else {
         this.nWrong++;
-        this.kb.flash(midi, 'wrong');
+        this.flashKey(midi, 'wrong', spot);
       }
     } else if (this.mode === 'play') {
       var best = null, bestD = 1e9;
@@ -187,7 +251,7 @@
         var perfect = bestD <= PERFECT;
         if (perfect) this.nPerfect++; else this.nGood++;
         this.score += (perfect ? 100 : 60) + Math.min(50, this.combo * 2);
-        this.kb.flash(midi, 'ok');
+        this.flashKey(midi, 'ok', spot);
         this.feedback(perfect ? 'Perfeito!' : 'Bom!', perfect ? 'fb-perfect' : 'fb-good');
         this.updateHud();
       }
@@ -226,16 +290,16 @@
 
       var pos = this.pos, rate = this.rate;
       // contagem inicial
-      for (i = 0; i < this.clicks.length; i++) {
-        var c = this.clicks[i];
-        if (!c.done && c.pos <= pos + 0.12 * rate) {
-          c.done = true;
-          P.Audio.click(P.Audio.now() + Math.max(0, (c.pos - pos) / rate), c.n === 1);
+      while (this.clickIdx < this.clicks.length && this.clicks[this.clickIdx].pos <= pos + 0.12 * rate) {
+        var c = this.clicks[this.clickIdx++];
+        if (c.pos < pos - 0.5) continue;                       // atrasado (depois de uma pausa longa)
+        P.Audio.click(P.Audio.now() + Math.max(0, (c.pos - pos) / rate), c.n === 1);
+        if (c.count) {
           this.els.countdown.textContent = c.n;
           this.els.countdown.classList.remove('pop'); void this.els.countdown.offsetWidth; this.els.countdown.classList.add('pop');
         }
       }
-      if (this.clicks.length && pos >= -0.05 && this.els.countdown.textContent) this.els.countdown.textContent = '';
+      if (this.hasCount && pos >= -0.05 && this.els.countdown.textContent) this.els.countdown.textContent = '';
 
       // notas tocadas pela aplicação
       var ahead = this.mode === 'learn' ? 0 : 0.12 * rate;
@@ -247,9 +311,12 @@
           if (!(n.start < pos || !this.waiting)) continue;
           n.sched = true;
           P.Audio.play(n.midi, 0, n.dur / rate * 0.92, 0.6);
+        } else if (this.instrument === 'violin' && !n.acc) {
+          n.sched = true;
+          P.Audio.playViolin(n.midi, P.Audio.now() + Math.max(0, (n.start - pos) / rate), n.dur / rate * 0.96, 0.85);
         } else {
           n.sched = true;
-          P.Audio.play(n.midi, P.Audio.now() + Math.max(0, (n.start - pos) / rate), n.dur / rate * 0.92, this.mode === 'listen' ? 0.75 : 0.55);
+          P.Audio.play(n.midi, P.Audio.now() + Math.max(0, (n.start - pos) / rate), n.dur / rate * 0.92, n.acc ? 0.5 : this.mode === 'listen' ? 0.75 : 0.55);
         }
       }
       // notas falhadas (modo Tocar)
@@ -275,7 +342,35 @@
     this.draw();
   };
 
+  /* violino: acende o sítio da nota atual, mostra a seguinte a meia-luz e atualiza os cartões grandes */
+  Game.prototype.lightViolin = function () {
+    var mel = this.melody || [], pos = this.pos, map = {}, cur = null, nxt = null, i, n, sounding = false;
+    if (this.mode === 'learn') {
+      var s = this.steps[this.stepIdx];
+      if (s) { cur = s.notes[0]; sounding = true; }
+      var s2 = this.steps[this.stepIdx + 1];
+      if (s2) nxt = s2.notes[0];
+    } else {
+      for (i = 0; i < mel.length; i++) {
+        n = mel[i];
+        if (n.start + n.dur - Math.min(0.12, n.dur * 0.25) <= pos) continue;
+        cur = n; nxt = mel[i + 1] || null;
+        sounding = n.start <= pos;
+        break;
+      }
+    }
+    if (cur) map[cur.s * 10 + cur.semi] = sounding ? (this.mode === 'learn' ? 'lit target' : 'lit') : 'next';
+    if (nxt && sounding && !(nxt.s === cur.s && nxt.semi === cur.semi)) map[nxt.s * 10 + nxt.semi] = 'next';
+    this.fb.setLit(map);
+    var key = (cur ? mel.indexOf(cur) : -1) + '|' + (sounding ? 1 : 0) + '|' + this.mode;
+    if (key !== this.vnKey) {
+      this.vnKey = key;
+      if (this.onViolinNote) this.onViolinNote(cur, nxt, sounding);
+    }
+  };
+
   Game.prototype.lightKeys = function () {
+    if (this.isViolin()) return this.lightViolin();
     var map = {}, pos = this.pos, i, n;
     for (i = 0; i < this.notes.length; i++) {
       n = this.notes[i];
@@ -292,6 +387,7 @@
   };
 
   Game.prototype.autoScroll = function (t) {
+    if (this.isViolin()) return;
     var kb = this.kb, sc = kb.scroll;
     if (kb.width <= sc.clientWidth + 1 || t - this.lastScroll < 0.5) return;
     var lo = 999, hi = -1, pos = this.pos, i, n, any = false;
@@ -316,10 +412,10 @@
   Game.prototype.finish = function () {
     this.done = true;
     cancelAnimationFrame(this.raf);
-    this.kb.setLit({});
+    this.view.setLit({});
     this.els.waitHint.classList.remove('show');
     this.els.progress.style.width = '100%';
-    var res = { mode: this.mode, total: this.userTotal, stars: 0 };
+    var res = { mode: this.mode, total: this.userTotal, stars: 0, instrument: this.instrument };
     if (this.mode === 'play') {
       var acc = this.userTotal ? (this.nPerfect + 0.6 * this.nGood) / this.userTotal : 1;
       res.stars = acc >= 0.8 ? 3 : acc >= 0.5 ? 2 : 1;
@@ -344,9 +440,66 @@
     g.closePath();
   }
 
+  var FONT = 'ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
+  /* violino: 4 faixas = 4 cordas (alinhadas com o braço por baixo); cada barra mostra o número do dedo */
+  Game.prototype.drawViolin = function () {
+    var g = this.g, W = this.W, H = this.H, V = P.Violin, fb = this.fb, pos = this.pos, i, n, s, ln;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    var bps = this.song.bpm / 60, ppb = H / (VISIBLE_SEC * bps), visBeats = H / ppb;
+    for (s = 0; s < 4; s++) {
+      ln = fb.lane(s);
+      g.globalAlpha = 0.07; g.fillStyle = V.STR_COL[s]; g.fillRect(ln.x + 2, 0, ln.w - 4, H);
+      g.globalAlpha = 0.45; g.fillRect(Math.round(ln.x + ln.w / 2) - 1, 0, 2, H);
+      g.globalAlpha = 1;
+    }
+    var b0 = Math.ceil((pos - this.pickup) / this.barLen), y;
+    g.fillStyle = 'rgba(255,255,255,.14)';
+    for (i = b0; i < b0 + 64; i++) {
+      var bt = this.pickup + i * this.barLen;
+      if (bt > pos + visBeats || bt > this.total + 1e-6) break;
+      if (bt < -1e-6) continue;
+      y = H - (bt - pos) * ppb;
+      g.fillRect(0, Math.round(y) - 1, W, 2);
+    }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    var mel = this.melody || [];
+    for (i = 0; i < mel.length; i++) {
+      n = mel[i];
+      if (n.start > pos + visBeats) break;
+      if (n.start + n.dur < pos) continue;
+      ln = fb.lane(n.s);
+      var w = Math.min(ln.w * 0.66, 120), x = ln.x + (ln.w - w) / 2;
+      var fs = Math.max(15, Math.min(40, w * 0.5));
+      var yb = H - (n.start - pos) * ppb, h = Math.max(fs + 8, n.dur * ppb - 4), yt = yb - h;
+      var alpha = 1;
+      if (n.state === 1 && this.mode === 'play') alpha = 0.35;
+      if (n.state === 2) alpha = 0.3;
+      g.globalAlpha = alpha;
+      if (n.start <= pos && n.state !== 2) { g.shadowColor = V.STR_COL[n.s]; g.shadowBlur = 16; }
+      g.fillStyle = n.state === 2 ? '#8a8fa8' : V.STR_COL[n.s];
+      rr(g, x, yt, w, h, 10); g.fill();
+      g.shadowBlur = 0;
+      g.fillStyle = 'rgba(255,255,255,.25)';
+      rr(g, x + 3, yt + 3, Math.max(3, w * 0.16), Math.max(3, h - 6), 5); g.fill();
+      // número do dedo, junto à base da barra (visível até a barra sair)
+      var ty = Math.min(yb, H) - fs * 0.5 - 5;
+      if (ty - fs * 0.5 > yt - 1) {
+        g.font = '900 ' + fs + 'px ' + FONT;
+        g.fillStyle = 'rgba(30,16,60,.9)';
+        g.fillText(String(n.fin), x + w / 2, ty);
+      }
+      g.globalAlpha = 1;
+    }
+    var grad = g.createLinearGradient(0, H - 10, 0, H);
+    grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(1, 'rgba(255,255,255,.45)');
+    g.fillStyle = grad; g.fillRect(0, H - 10, W, 10);
+  };
+
   Game.prototype.draw = function () {
     var g = this.g, W = this.W, H = this.H, kb = this.kb;
     if (!W || !H || !this.song) return;
+    if (this.isViolin()) return this.drawViolin();
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     var pos = this.pos, m, r, i, n;

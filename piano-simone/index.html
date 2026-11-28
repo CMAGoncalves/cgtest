@@ -26,6 +26,7 @@
     <h1 class="logo"><img class="logo-ico" src="icons/logo.svg" alt=""> <span class="l1">Piano</span> <span class="l2">da</span> <span class="l3">Simone</span></h1>
     <div class="home-actions">
       <button class="big-btn btn-free" id="btn-free"><span>🎶</span> Piano livre</button>
+      <button class="big-btn btn-vfree" id="btn-vfree"><span>🎻</span> Violino livre</button>
       <button class="big-btn btn-quiz" id="btn-quiz"><span>❓</span> Adivinha a nota</button>
     </div>
     <div class="home-stars" id="home-stars" title="Estrelas ganhas"></div>
@@ -54,6 +55,7 @@
   <div class="progress"><i id="song-progress"></i></div>
   <div class="stage">
     <div id="song-kb"></div>
+    <div id="song-vn"></div>
     <div class="hud">
       <div class="legend" id="legend">
         <span class="lg lg-r"><i></i>Mão direita</span>
@@ -74,6 +76,14 @@
       <div class="composer" id="start-composer"></div>
       <div class="tip" id="start-tip"></div>
       <div class="opts">
+        <div class="opt" id="opt-inst">
+          <label>Instrumento</label>
+          <div class="seg seg-big" id="inst-seg">
+            <button data-inst="piano">🎹 Piano</button>
+            <button data-inst="violin">🎻 Violino</button>
+          </div>
+          <small class="opt-note" id="inst-note">Esta música não cabe na 1.ª posição do violino</small>
+        </div>
         <div class="opt" id="opt-hands">
           <label>Mãos</label>
           <div class="seg" id="hands-seg">
@@ -85,6 +95,7 @@
         <div class="opt">
           <label>Velocidade</label>
           <div class="seg" id="speed-seg">
+            <button data-speed="0.25">25%</button>
             <button data-speed="0.5">🐌 50%</button>
             <button data-speed="0.75">75%</button>
             <button data-speed="1">🐇 100%</button>
@@ -95,6 +106,14 @@
           <div class="seg" id="labels-seg">
             <button data-labels="1">Dó Ré Mi</button>
             <button data-labels="0">Esconder</button>
+          </div>
+        </div>
+        <div class="opt opt-togs">
+          <label>Extras</label>
+          <div class="togs">
+            <button class="tog" data-tog="metro">Metrónomo</button>
+            <button class="tog vn-only" data-tog="acc" id="tog-acc">Acompanhamento de piano</button>
+            <button class="tog vn-only" data-tog="use4">4.º dedo em vez de corda solta</button>
           </div>
         </div>
       </div>
@@ -135,6 +154,16 @@
   <div class="stage free-stage"><div id="free-kb"></div></div>
 </section>
 
+<!-- ===== Violino livre ===== -->
+<section id="vfree" class="screen">
+  <header class="topbar">
+    <button class="icon-btn" id="vfree-back" aria-label="Voltar">←</button>
+    <div class="song-title">🎻 Violino livre</div>
+    <button class="pill-btn" id="vfree-labels">Dó Ré Mi</button>
+  </header>
+  <div class="stage"><div id="vfree-vn"></div></div>
+</section>
+
 <!-- ===== Adivinha a nota ===== -->
 <section id="quiz" class="screen">
   <header class="topbar">
@@ -161,6 +190,7 @@
 <script src="js/songs/classicos.js" onerror="void 0"></script>
 <script src="js/audio.js"></script>
 <script src="js/keyboard.js"></script>
+<script src="js/violin.js"></script>
 <script src="js/game.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/app.js"></script>

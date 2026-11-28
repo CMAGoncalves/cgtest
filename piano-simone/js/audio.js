@@ -1,6 +1,7 @@
 /* Piano da Simone — som sintetizado (Web Audio API), sem ficheiros de áudio.
  * Piano.Audio: unlock(), noteOn(midi, vel), noteOff(midi), play(midi, when, durSec, vel),
  *              click(when, accent), now(), stopAll(), jingle()
+ *              violinOn(id, midi, vel, vib), violinOff(id), playViolin(midi, when, durSec, vel)
  */
 (function () {
   'use strict';
@@ -89,13 +90,64 @@
   function releaseVoice(v, when, tc) {
     if (!v || v.released || !ctx) return;
     v.released = true;
-    var t = Math.max(when || 0, ctx.currentTime, v.t0 + 0.03);
+    var t = Math.max(when || 0, ctx.currentTime, v.t0 + (v.violin ? 0.09 : 0.03));
     tc = tc || 0.07;
     try {
       v.g.gain.setTargetAtTime(0, t, tc);
       v.o1.stop(t + tc * 8); v.o2.stop(t + tc * 8);
+      if (v.lfo) v.lfo.stop(t + tc * 8);
     } catch (e) {}
   }
+
+  /* Voz de violino: dente de serra + ressonâncias do corpo, som sustentado (arco),
+   * ataque ~70 ms, vibrato suave e atrasado (~5,5 Hz). vib=false desliga o vibrato. */
+  function startViolin(midi, when, vel, vib) {
+    if (!ensure()) return null;
+    var t = Math.max(when || 0, ctx.currentTime);
+    var f = freq(midi);
+    var k = Math.max(0, Math.min(1, (midi - 55) / 33));
+    var peak = (vel == null ? 0.8 : vel) * (0.2 - 0.06 * k);
+
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak * 0.9, t + 0.07);
+    g.gain.setTargetAtTime(peak, t + 0.07, 0.25);
+
+    var lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(Math.min(3000, f * 2.5 + 400), t);
+    lp.frequency.setTargetAtTime(Math.min(7000, f * 5 + 1500), t, 0.05);
+    var b1 = ctx.createBiquadFilter(); b1.type = 'peaking'; b1.frequency.value = 480; b1.Q.value = 1.6; b1.gain.value = 5;
+    var b2 = ctx.createBiquadFilter(); b2.type = 'peaking'; b2.frequency.value = 2700; b2.Q.value = 1.3; b2.gain.value = 6;
+    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 170; hp.Q.value = 0.5;
+
+    var o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f;
+    var o2 = ctx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = 6;
+    var g2 = ctx.createGain(); g2.gain.value = 0.35;
+    o1.connect(lp); o2.connect(g2); g2.connect(lp);
+    lp.connect(b1); b1.connect(b2); b2.connect(hp); hp.connect(g); g.connect(master);
+
+    var lfo = null;
+    if (vib !== false) {
+      lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 5.5;
+      var lg = ctx.createGain();
+      lg.gain.setValueAtTime(0, t);
+      lg.gain.setValueAtTime(0, t + 0.28);
+      lg.gain.linearRampToValueAtTime(13, t + 0.65);          // profundidade em cents
+      lfo.connect(lg); lg.connect(o1.detune); lg.connect(o2.detune);
+      lfo.start(t);
+    }
+    o1.start(t); o2.start(t);
+    var v = { midi: midi, g: g, o1: o1, o2: o2, lfo: lfo, t0: t, released: false, violin: true };
+    o1.onended = function () {
+      var i = active.indexOf(v); if (i >= 0) active.splice(i, 1);
+      try { g.disconnect(); } catch (e) {}
+    };
+    active.push(v);
+    if (active.length > MAX_VOICES) releaseVoice(active[0], t, 0.02);
+    return v;
+  }
+  var vlive = {};         // id -> voz de violino mantida (toque no braço, afinador)
 
   P.Audio = {
     unlock: unlock,
@@ -113,6 +165,20 @@
     play: function (midi, when, durSec, vel) {
       var v = startVoice(midi, when, vel == null ? 0.7 : vel);
       if (v) releaseVoice(v, v.t0 + Math.max(0.06, durSec), 0.08);
+    },
+    /* violino: nota mantida até violinOff(id) */
+    violinOn: function (id, midi, vel, vib) {
+      if (!ensure()) return;
+      if (vlive[id]) releaseVoice(vlive[id], 0, 0.04);
+      vlive[id] = startViolin(midi, 0, vel, vib);
+    },
+    violinOff: function (id) {
+      if (vlive[id]) { releaseVoice(vlive[id], 0, 0.05); delete vlive[id]; }
+    },
+    /* violino: nota agendada, sustentada durante durSec */
+    playViolin: function (midi, when, durSec, vel) {
+      var v = startViolin(midi, when, vel == null ? 0.8 : vel, durSec > 0.4);
+      if (v) releaseVoice(v, v.t0 + Math.max(0.1, durSec), 0.045);
     },
     click: function (when, accent) {
       if (!ensure()) return;
@@ -132,7 +198,7 @@
     stopAll: function () {
       if (!ctx) return;
       active.slice().forEach(function (v) { v.released = false; releaseVoice(v, 0, 0.03); });
-      live = {};
+      live = {}; vlive = {};
     },
   };
 })();
