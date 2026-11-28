@@ -51,11 +51,10 @@ kbd { background: #fff; border-radius: 6px; padding: 1px 7px; box-shadow: 0 2px 
 .home-stars { background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; box-shadow: 0 2px 8px rgba(124,77,255,.15); white-space: nowrap; }
 .star { color: #d9d3ec; } .star.on { color: #ffc107; text-shadow: 0 1px 0 #e09a00; }
 .song-list { padding: 4px 20px 20px; }
-.level { margin-top: 14px; }
+.level { margin-top: 14px; --lc: #7c4dff; }
 .level h2 { margin: 0 0 8px; font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
 .level h2 small { font-size: 14px; font-weight: 800; color: #fff; background: var(--lc); border-radius: 999px; padding: 3px 12px; }
 .lvl-1 { --lc: #19b97f; } .lvl-2 { --lc: #12a8c4; } .lvl-3 { --lc: #4a7dff; } .lvl-4 { --lc: #8e5bff; } .lvl-5 { --lc: #ff5fa2; }
-.level { --lc: #7c4dff; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .song-card { text-align: left; background: #fff; border-radius: 18px; padding: 12px 14px 10px; min-height: 96px;
   display: flex; flex-direction: column; gap: 2px; border-left: 8px solid var(--lc);
@@ -106,6 +105,7 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
 .key.middle .lbl { color: #c2185b; }
 .key.middle .lbl::after { content: ''; display: block; width: 7px; height: 7px; border-radius: 50%; background: #c2185b; margin: 2px auto 0; }
 .kb.narrow .key .lbl { font-size: 11px; bottom: 10px; }
+.kb.tiny .key .lbl { font-size: 10px; letter-spacing: -.3px; }
 .kb.no-labels .key .lbl { visibility: hidden; }
 .kb.no-labels .key.middle .lbl { visibility: visible; font-size: 0; }
 .key .hint { display: none; position: absolute; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; pointer-events: none; }
@@ -129,7 +129,7 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
 /* ---------- informação por cima das notas ---------- */
 .hud { position: absolute; left: 0; right: 0; top: 0; bottom: var(--keys-h); pointer-events: none; overflow: hidden; }
 .legend { position: absolute; left: 10px; top: 8px; display: flex; gap: 12px; font-size: 13px; font-weight: 800; color: #fff;
-  background: rgba(20,14,48,.55); padding: 5px 12px; border-radius: 999px; }
+  background: rgba(20,14,48,.8); padding: 5px 12px; border-radius: 999px; }
 .lg { display: inline-flex; align-items: center; gap: 6px; }
 .lg i, .dot { display: inline-block; width: 13px; height: 13px; border-radius: 4px; }
 .lg-r i, .dot-r { background: var(--r); } .lg-l i, .dot-l { background: var(--l); }

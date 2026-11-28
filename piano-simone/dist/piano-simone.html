@@ -61,11 +61,10 @@ kbd { background: #fff; border-radius: 6px; padding: 1px 7px; box-shadow: 0 2px 
 .home-stars { background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; box-shadow: 0 2px 8px rgba(124,77,255,.15); white-space: nowrap; }
 .star { color: #d9d3ec; } .star.on { color: #ffc107; text-shadow: 0 1px 0 #e09a00; }
 .song-list { padding: 4px 20px 20px; }
-.level { margin-top: 14px; }
+.level { margin-top: 14px; --lc: #7c4dff; }
 .level h2 { margin: 0 0 8px; font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
 .level h2 small { font-size: 14px; font-weight: 800; color: #fff; background: var(--lc); border-radius: 999px; padding: 3px 12px; }
 .lvl-1 { --lc: #19b97f; } .lvl-2 { --lc: #12a8c4; } .lvl-3 { --lc: #4a7dff; } .lvl-4 { --lc: #8e5bff; } .lvl-5 { --lc: #ff5fa2; }
-.level { --lc: #7c4dff; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .song-card { text-align: left; background: #fff; border-radius: 18px; padding: 12px 14px 10px; min-height: 96px;
   display: flex; flex-direction: column; gap: 2px; border-left: 8px solid var(--lc);
@@ -116,6 +115,7 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
 .key.middle .lbl { color: #c2185b; }
 .key.middle .lbl::after { content: ''; display: block; width: 7px; height: 7px; border-radius: 50%; background: #c2185b; margin: 2px auto 0; }
 .kb.narrow .key .lbl { font-size: 11px; bottom: 10px; }
+.kb.tiny .key .lbl { font-size: 10px; letter-spacing: -.3px; }
 .kb.no-labels .key .lbl { visibility: hidden; }
 .kb.no-labels .key.middle .lbl { visibility: visible; font-size: 0; }
 .key .hint { display: none; position: absolute; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; pointer-events: none; }
@@ -139,7 +139,7 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
 /* ---------- informação por cima das notas ---------- */
 .hud { position: absolute; left: 0; right: 0; top: 0; bottom: var(--keys-h); pointer-events: none; overflow: hidden; }
 .legend { position: absolute; left: 10px; top: 8px; display: flex; gap: 12px; font-size: 13px; font-weight: 800; color: #fff;
-  background: rgba(20,14,48,.55); padding: 5px 12px; border-radius: 999px; }
+  background: rgba(20,14,48,.8); padding: 5px 12px; border-radius: 999px; }
 .lg { display: inline-flex; align-items: center; gap: 6px; }
 .lg i, .dot { display: inline-block; width: 13px; height: 13px; border-radius: 4px; }
 .lg-r i, .dot-r { background: var(--r); } .lg-l i, .dot-l { background: var(--l); }
@@ -561,6 +561,70 @@ PianoSongs.add({
 });
 
 </script>
+<script>/* js/songs/level3.js */
+/* Nível 3 — Médio: duas mãos. Melodia na direita, acompanhamento simples na esquerda. */
+PianoSongs.add({
+  id: 'brilha-brilha-duas-maos', title: 'Brilha, Brilha, Estrelinha (duas mãos)', composer: 'Tradicional (França)', level: 3, bpm: 92, timeSig: [4, 4],
+  tip: 'A mão esquerda toca duas teclas ao mesmo tempo. O dedo 5 fica quase sempre no Dó; só o polegar passeia entre o Sol e o Lá.',
+  right: 'C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2 | G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2 | G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2 | C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2',
+  left:  'C3+G3:4 | C3+A3:2 C3+G3:2 | C3+A3:2 C3+G3:2 | D3+G3:2 C3+G3:2 | C3+G3:2 C3+A3:2 | C3+G3:2 D3+G3:2 | C3+G3:2 C3+A3:2 | C3+G3:2 D3+G3:2 | C3+G3:4 | C3+A3:2 C3+G3:2 | C3+A3:2 C3+G3:2 | D3+G3:2 C3+G3:2',
+});
+PianoSongs.add({
+  id: 'ode-alegria-completa', title: 'Ode à Alegria (completa, duas mãos)', composer: 'L. v. Beethoven', level: 3, bpm: 100, timeSig: [4, 4],
+  tip: 'Já conheces a melodia! Agora a esquerda acompanha com Dó+Sol e Ré+Sol. No fim da terceira linha o polegar direito desce até ao Sol grave.',
+  right: 'E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1 | C4:1 C4:1 D4:1 E4:1 | E4:1.5 D4:0.5 D4:2 | E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1 | C4:1 C4:1 D4:1 E4:1 | D4:1.5 C4:0.5 C4:2 | D4:1 D4:1 E4:1 C4:1 | D4:1 E4:0.5 F4:0.5 E4:1 C4:1 | D4:1 E4:0.5 F4:0.5 E4:1 D4:1 | C4:1 D4:1 G3:2 | E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1 | C4:1 C4:1 D4:1 E4:1 | D4:1.5 C4:0.5 C4:2',
+  left:  'C3+G3:4 | C3+G3:4 | C3+G3:4 | C3+G3:2 D3+G3:2 | C3+G3:4 | C3+G3:4 | C3+G3:4 | D3+G3:2 C3+G3:2 | D3+G3:2 C3+G3:2 | D3+G3:2 C3+G3:2 | D3+G3:2 C3+G3:2 | E3:1 D3:1 D3:2 | C3+G3:4 | C3+G3:4 | C3+G3:4 | D3+G3:2 C3+G3:2',
+});
+PianoSongs.add({
+  id: 'largo-novo-mundo', title: 'Largo da Sinfonia do Novo Mundo', composer: 'A. Dvořák', level: 3, bpm: 69, timeSig: [4, 4],
+  tip: 'Muito lento e cantado. A parte do meio é mais triste e sobe até ao Dó agudo; depois o tema volta como no início.',
+  right: 'E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2 | D4:1.5 E4:0.5 G4:1.5 E4:0.5 | D4:4 | E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2 | D4:1.5 E4:0.5 D4:1.5 C4:0.5 | C4:4 | A4:1.5 C5:0.5 C5:2 | B4:1.5 G4:0.5 A4:2 | A4:1.5 C5:0.5 B4:1.5 G4:0.5 | A4:4 | A4:1.5 C5:0.5 C5:2 | B4:1.5 G4:0.5 A4:2 | A4:1.5 C5:0.5 B4:1.5 G4:0.5 | A4:4 | E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2 | D4:1.5 E4:0.5 G4:1.5 E4:0.5 | D4:4 | E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2 | D4:1.5 E4:0.5 D4:1.5 C4:0.5 | C4:4',
+  left:  'C3+G3:4 | C3+G3:4 | D3+G3:2 C3+G3:2 | D3+G3:4 | C3+G3:4 | C3+G3:4 | D3+G3:4 | C3+G3:4 | E3+A3:4 | E3+B3:2 E3+A3:2 | E3+A3:2 E3+B3:2 | E3+A3:4 | E3+A3:4 | E3+B3:2 E3+A3:2 | E3+A3:2 E3+B3:2 | E3+A3:4 | C3+G3:4 | C3+G3:4 | D3+G3:2 C3+G3:2 | D3+G3:4 | C3+G3:4 | C3+G3:4 | D3+G3:4 | C3+G3:4',
+});
+PianoSongs.add({
+  id: 'quando-os-santos', title: 'Quando os Santos Vão a Marchar', composer: 'Tradicional (EUA)', level: 3, bpm: 116, timeSig: [4, 4], pickup: 3,
+  tip: 'A direita entra sozinha com três notas (Dó–Mi–Fá) e a esquerda só chega no Sol. Conta bem os tempos das notas longas.',
+  right: 'C4:1 E4:1 F4:1 | G4:4 | R:1 C4:1 E4:1 F4:1 | G4:4 | R:1 C4:1 E4:1 F4:1 | G4:2 E4:2 | C4:2 E4:2 | D4:4 | R:1 E4:1 E4:1 D4:1 | C4:3 C4:1 | E4:2 G4:2 | G4:1 F4:3 | R:2 E4:1 F4:1 | G4:2 E4:2 | C4:2 D4:2 | C4:4',
+  left:  'R:3 | C3+G3:4 | C3+G3:4 | C3+G3:4 | C3+G3:4 | C3+G3:4 | C3+G3:4 | D3+G3:4 | C3+G3:4 | C3+G3:4 | C3+G3:4 | C3+A3:4 | C3+A3:2 C3+G3:2 | C3+G3:4 | C3+G3:2 D3+G3:2 | C3+G3:4',
+});
+PianoSongs.add({
+  id: 'canone-pachelbel', title: 'Cânone de Pachelbel (tema simplificado)', composer: 'J. Pachelbel', level: 3, bpm: 76, timeSig: [4, 4],
+  tip: 'A esquerda repete sempre as mesmas oito notas: Dó, Sol, Lá, Mi, Fá, Dó, Fá, Sol. Aprende-as primeiro de cor e só depois junta a direita.',
+  right: 'E5:2 D5:2 | C5:2 B4:2 | A4:2 G4:2 | A4:2 B4:2 | C5:2 B4:2 | A4:2 G4:2 | F4:2 E4:2 | F4:2 D4:2 | C5:1 E5:1 G5:1 F5:1 | E5:1 C5:1 E5:1 D5:1 | C5:1 A4:1 C5:1 G4:1 | F4:1 A4:1 G4:1 F4:1 | E4+C5:4',
+  left:  'C3:2 G3:2 | A3:2 E3:2 | F3:2 C3:2 | F3:2 G3:2 | C3:2 G3:2 | A3:2 E3:2 | F3:2 C3:2 | F3:2 G3:2 | C3:2 G3:2 | A3:2 E3:2 | F3:2 C3:2 | F3:2 G3:2 | C3+G3:4',
+});
+PianoSongs.add({
+  id: 'auld-lang-syne', title: 'Canção da Despedida (Auld Lang Syne)', composer: 'Tradicional (Escócia)', level: 3, bpm: 92, timeSig: [4, 4], pickup: 1,
+  tip: 'Está em Fá maior, mas a melodia não usa nenhuma tecla preta — só a esquerda toca o Si bemol. Faz bem o ritmo «longa-curta».',
+  right: 'C4:1 | F4:1.5 F4:0.5 F4:1 A4:1 | G4:1.5 F4:0.5 G4:1 A4:1 | F4:1.5 F4:0.5 A4:1 C5:1 | D5:3 D5:1 | C5:1.5 A4:0.5 A4:1 F4:1 | G4:1.5 F4:0.5 G4:1 A4:1 | F4:1.5 D4:0.5 D4:1 C4:1 | F4:3 D5:1 | C5:1.5 A4:0.5 A4:1 F4:1 | G4:1.5 F4:0.5 G4:1 D5:1 | C5:1.5 A4:0.5 A4:1 C5:1 | D5:3 D5:1 | C5:1.5 A4:0.5 A4:1 F4:1 | G4:1.5 F4:0.5 G4:1 A4:1 | F4:1.5 D4:0.5 D4:1 C4:1 | F4:3',
+  left:  'R:1 | F3+A3:4 | C3+G3:4 | F3+A3:4 | F3+Bb3:4 | F3+A3:4 | C3+G3:4 | F3+Bb3:3 C3+G3:1 | F3+A3:4 | F3+A3:4 | C3+G3:4 | F3+A3:4 | F3+Bb3:4 | F3+A3:4 | C3+G3:4 | F3+Bb3:3 C3+G3:1 | F3+A3:3',
+});
+PianoSongs.add({
+  id: 'amazing-grace', title: 'Amazing Grace', composer: 'Tradicional', level: 3, bpm: 84, timeSig: [3, 4], pickup: 1,
+  tip: 'Conta em três, devagar. A esquerda segura cada acorde o compasso inteiro — carrega e deixa soar.',
+  right: 'D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | D5:3 | D5:2 B4:1 | D5:1.5 B4:0.5 D5:0.5 B4:0.5 | G4:2 D4:1 | E4:1.5 G4:0.5 G4:0.5 E4:0.5 | D4:2 D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:3 | G4:2',
+  left:  'R:1 | G3+B3:3 | G3+B3:3 | C3+G3:3 | G3+B3:3 | G3+B3:3 | G3+B3:3 | D3+A3:3 | D3+A3:2 R:1 | G3+B3:3 | G3+B3:3 | C3+G3:3 | G3+B3:3 | G3+B3:3 | G3+B3:2 D3+A3:1 | G3+B3:3 | G3+B3:2',
+});
+PianoSongs.add({
+  id: 'jingle-bells-completo', title: 'Jingle Bells (completo, duas mãos)', composer: 'J. Pierpont', level: 3, bpm: 126, timeSig: [4, 4],
+  tip: 'Agora com a estrofe antes do refrão, em Sol maior. Só há um Fá sustenido, na segunda linha. A esquerda usa três posições: Sol+Si, Dó+Sol e Ré+Lá.',
+  right: 'D4:1 B4:1 A4:1 G4:1 | D4:3 D4:0.5 D4:0.5 | D4:1 B4:1 A4:1 G4:1 | E4:4 | E4:1 C5:1 B4:1 A4:1 | F#4:4 | D5:1 D5:1 C5:1 A4:1 | B4:4 | D4:1 B4:1 A4:1 G4:1 | D4:4 | D4:1 B4:1 A4:1 G4:1 | E4:3 E4:1 | E4:1 C5:1 B4:1 A4:1 | D5:1 D5:1 D5:1 D5:1 | E5:1 D5:1 C5:1 A4:1 | G4:2 D5:2 | B4:1 B4:1 B4:2 | B4:1 B4:1 B4:2 | B4:1 D5:1 G4:1.5 A4:0.5 | B4:4 | C5:1 C5:1 C5:1.5 C5:0.5 | C5:1 B4:1 B4:1 B4:0.5 B4:0.5 | B4:1 A4:1 A4:1 B4:1 | A4:2 D5:2 | B4:1 B4:1 B4:2 | B4:1 B4:1 B4:2 | B4:1 D5:1 G4:1.5 A4:0.5 | B4:4 | C5:1 C5:1 C5:1.5 C5:0.5 | C5:1 B4:1 B4:1 B4:0.5 B4:0.5 | D5:1 D5:1 C5:1 A4:1 | G4:4',
+  left:  'G3+B3:4 | G3+B3:4 | G3+B3:4 | C3+G3:4 | C3+G3:4 | D3+A3:4 | D3+A3:4 | G3+B3:4 | G3+B3:4 | G3+B3:4 | G3+B3:4 | C3+G3:4 | C3+G3:4 | G3+B3:4 | D3+A3:4 | G3+B3:4 | G3+B3:4 | G3+B3:4 | G3+B3:4 | G3+B3:4 | C3+G3:4 | G3+B3:4 | D3+A3:4 | D3+A3:4 | G3+B3:4 | G3+B3:4 | G3+B3:4 | G3+B3:4 | C3+G3:4 | G3+B3:4 | D3+A3:4 | G3+B3:4',
+});
+PianoSongs.add({
+  id: 'greensleeves', title: 'Greensleeves', composer: 'Tradicional (Inglaterra)', level: 3, bpm: 126, timeSig: [3, 4], pickup: 1,
+  tip: 'Uma melodia antiga em Lá menor. Tem duas teclas pretas: o Fá sustenido e o Sol sustenido. A esquerda toca uma quinta por compasso.',
+  right: 'A4:1 | C5:2 D5:1 | E5:1.5 F#5:0.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:0.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:0.5 A4:1 | B4:2 G#4:1 | E4:2 A4:1 | C5:2 D5:1 | E5:1.5 F#5:0.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:0.5 B4:1 | C5:1.5 B4:0.5 A4:1 | G#4:1.5 F#4:0.5 G#4:1 | A4:3 | A4:3 | G5:3 | G5:1.5 F#5:0.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:0.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:0.5 A4:1 | B4:2 G#4:1 | E4:3 | G5:3 | G5:1.5 F#5:0.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:0.5 B4:1 | C5:1.5 B4:0.5 A4:1 | G#4:1.5 F#4:0.5 G#4:1 | A4:3 | A4:2',
+  left:  'R:1 | E3+A3:3 | E3+A3:3 | D3+G3:3 | D3+G3:3 | E3+A3:3 | E3+A3:3 | E3+B3:3 | E3+B3:3 | E3+A3:3 | E3+A3:3 | D3+G3:3 | D3+G3:3 | E3+A3:3 | E3+B3:3 | E3+A3:3 | E3+A3:3 | C3+G3:3 | C3+G3:3 | D3+G3:3 | D3+G3:3 | E3+A3:3 | E3+A3:3 | E3+B3:3 | E3+B3:3 | C3+G3:3 | C3+G3:3 | D3+G3:3 | D3+G3:3 | E3+A3:3 | E3+B3:3 | E3+A3:3 | E3+A3:2',
+});
+PianoSongs.add({
+  id: 'minuete-em-sol', title: 'Minuete em Sol', composer: 'C. Petzold (Caderno de Anna Magdalena Bach)', level: 3, bpm: 100, timeSig: [3, 4],
+  tip: 'Uma dança elegante em três tempos. Todos os Fás são sustenidos! Estuda primeiro cada mão sozinha, devagar.',
+  right: 'D5:1 G4:0.5 A4:0.5 B4:0.5 C5:0.5 | D5:1 G4:1 G4:1 | E5:1 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 | G5:1 G4:1 G4:1 | C5:1 D5:0.5 C5:0.5 B4:0.5 A4:0.5 | B4:1 C5:0.5 B4:0.5 A4:0.5 G4:0.5 | F#4:1 G4:0.5 A4:0.5 B4:0.5 G4:0.5 | A4:3 | D5:1 G4:0.5 A4:0.5 B4:0.5 C5:0.5 | D5:1 G4:1 G4:1 | E5:1 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 | G5:1 G4:1 G4:1 | C5:1 D5:0.5 C5:0.5 B4:0.5 A4:0.5 | B4:1 C5:0.5 B4:0.5 A4:0.5 G4:0.5 | A4:1 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 | G4:3',
+  left:  'G3:2 A3:1 | B3:3 | C4:3 | B3:3 | A3:3 | G3:3 | D4:1 B3:1 G3:1 | D4:1 D3:2 | B3:2 A3:1 | G3:1 B3:1 G3:1 | C4:3 | B3:3 | A3:2 F#3:1 | G3:2 B3:1 | C4:1 D4:1 D3:1 | G3:3',
+});
+
+</script>
 <script>/* js/audio.js */
 /* Piano da Simone — som sintetizado (Web Audio API), sem ficheiros de áudio.
  * Piano.Audio: unlock(), noteOn(midi, vel), noteOff(midi), play(midi, when, durSec, vel),
@@ -737,7 +801,8 @@ PianoSongs.add({
     this.keysEl = root.querySelector('.kb-keys');
     this.lo = 48; this.hi = 84;
     this.keys = {}; this.rects = {}; this.litNow = {}; this.flashT = {};
-    this.minKeyW = coarse ? 30 : 24;
+    this.minKeyW = coarse ? 32 : 24;   // largura mínima quando há deslize
+    this.fitKeyW = coarse ? 26 : 20;   // até aqui, encolhe para caber sem deslize
     this.width = 0;
     this.onLayout = null;
     this.labels = true;
@@ -807,7 +872,7 @@ PianoSongs.add({
     if (!avail) return;
     var nWhite = 0, m;
     for (m = this.lo; m <= this.hi; m++) if (!P.isBlack(m)) nWhite++;
-    var W = Math.max(avail, Math.ceil(nWhite * this.minKeyW));
+    var W = avail / nWhite >= this.fitKeyW ? avail : Math.ceil(nWhite * this.minKeyW);
     var ww = W / nWhite, bw = ww * 0.6, i = 0;
     this.inner.style.width = W + 'px';
     this.width = W; this.whiteW = ww;
@@ -821,6 +886,7 @@ PianoSongs.add({
       this.rects[m] = { x: x, w: w, black: black };
     }
     this.root.classList.toggle('narrow', ww < 34);
+    this.root.classList.toggle('tiny', ww < 28);
     this.root.classList.toggle('scrollable', W > avail + 1);
     if (this.onLayout) this.onLayout();
   };
@@ -1010,7 +1076,7 @@ PianoSongs.add({
     this.g = this.canvas.getContext('2d');
     this.hands = 'B'; this.speed = 1; this.mode = null;
     this.song = null; this.notes = []; this.steps = [];
-    this.paused = false; this.raf = 0; this.done = true;
+    this.paused = false; this.raf = 0; this.done = true; this.pos = -2; this.total = 0; this.barLen = 4; this.pickup = 0;
     this.onFinish = null; this.showNames = true;
     this._frame = function () { self.frame(); };
     kb.onLayout = function () { self.resize(); };
@@ -1048,12 +1114,12 @@ PianoSongs.add({
     notes.sort(function (a, b) { return a.start - b.start || a.midi - b.midi; });
     this.notes = notes; this.total = total;
     if (!notes.length) { min = 60; max = 72; }
-    var r = P.rangeFor(min, max);
-    this.kb.setRange(r.lo, r.hi);
-    if (!this.hasLeft) this.hands = 'R';
-    this.barLen = PianoSongs.barLength(song);
+    this.barLen = PianoSongs.barLength(song) || 4;
     this.pickup = song.pickup || 0;
     this.pos = -2; this.mode = null; this.done = true;
+    if (!this.hasLeft) this.hands = 'R';
+    var r = P.rangeFor(min, max);
+    this.kb.setRange(r.lo, r.hi);
     this.kb.scrollToMidi(min, max, false);
     this.draw();
   };
@@ -1354,7 +1420,7 @@ PianoSongs.add({
     // linhas de compasso
     var b0 = Math.ceil((pos - this.pickup) / this.barLen), y;
     g.fillStyle = 'rgba(255,255,255,.13)';
-    for (i = b0; ; i++) {
+    for (i = b0; i < b0 + 64; i++) {
       var bt = this.pickup + i * this.barLen;
       if (bt > pos + visBeats || bt > this.total + 1e-6) break;
       if (bt < -1e-6) continue;
@@ -1606,6 +1672,7 @@ PianoSongs.add({
 
   function openSong(song) {
     current = song;
+    hideOverlays(); stopConfetti();
     show('song');
     songKb.layout();
     game.hands = 'B';
@@ -1826,6 +1893,7 @@ PianoSongs.add({
     });
     // iOS: sem zoom por gesto
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    setTimeout(function () { $('rotate-hint').classList.add('hidden'); }, 9000);
     show('home');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

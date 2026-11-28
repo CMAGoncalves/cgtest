@@ -96,6 +96,7 @@
 
   function openSong(song) {
     current = song;
+    hideOverlays(); stopConfetti();
     show('song');
     songKb.layout();
     game.hands = 'B';
@@ -316,6 +317,7 @@
     });
     // iOS: sem zoom por gesto
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    setTimeout(function () { $('rotate-hint').classList.add('hidden'); }, 9000);
     show('home');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

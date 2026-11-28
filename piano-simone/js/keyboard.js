@@ -34,7 +34,8 @@
     this.keysEl = root.querySelector('.kb-keys');
     this.lo = 48; this.hi = 84;
     this.keys = {}; this.rects = {}; this.litNow = {}; this.flashT = {};
-    this.minKeyW = coarse ? 30 : 24;
+    this.minKeyW = coarse ? 32 : 24;   // largura mínima quando há deslize
+    this.fitKeyW = coarse ? 26 : 20;   // até aqui, encolhe para caber sem deslize
     this.width = 0;
     this.onLayout = null;
     this.labels = true;
@@ -104,7 +105,7 @@
     if (!avail) return;
     var nWhite = 0, m;
     for (m = this.lo; m <= this.hi; m++) if (!P.isBlack(m)) nWhite++;
-    var W = Math.max(avail, Math.ceil(nWhite * this.minKeyW));
+    var W = avail / nWhite >= this.fitKeyW ? avail : Math.ceil(nWhite * this.minKeyW);
     var ww = W / nWhite, bw = ww * 0.6, i = 0;
     this.inner.style.width = W + 'px';
     this.width = W; this.whiteW = ww;
@@ -118,6 +119,7 @@
       this.rects[m] = { x: x, w: w, black: black };
     }
     this.root.classList.toggle('narrow', ww < 34);
+    this.root.classList.toggle('tiny', ww < 28);
     this.root.classList.toggle('scrollable', W > avail + 1);
     if (this.onLayout) this.onLayout();
   };

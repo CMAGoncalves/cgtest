@@ -22,7 +22,7 @@
     this.g = this.canvas.getContext('2d');
     this.hands = 'B'; this.speed = 1; this.mode = null;
     this.song = null; this.notes = []; this.steps = [];
-    this.paused = false; this.raf = 0; this.done = true;
+    this.paused = false; this.raf = 0; this.done = true; this.pos = -2; this.total = 0; this.barLen = 4; this.pickup = 0;
     this.onFinish = null; this.showNames = true;
     this._frame = function () { self.frame(); };
     kb.onLayout = function () { self.resize(); };
@@ -60,12 +60,12 @@
     notes.sort(function (a, b) { return a.start - b.start || a.midi - b.midi; });
     this.notes = notes; this.total = total;
     if (!notes.length) { min = 60; max = 72; }
-    var r = P.rangeFor(min, max);
-    this.kb.setRange(r.lo, r.hi);
-    if (!this.hasLeft) this.hands = 'R';
-    this.barLen = PianoSongs.barLength(song);
+    this.barLen = PianoSongs.barLength(song) || 4;
     this.pickup = song.pickup || 0;
     this.pos = -2; this.mode = null; this.done = true;
+    if (!this.hasLeft) this.hands = 'R';
+    var r = P.rangeFor(min, max);
+    this.kb.setRange(r.lo, r.hi);
     this.kb.scrollToMidi(min, max, false);
     this.draw();
   };
@@ -366,7 +366,7 @@
     // linhas de compasso
     var b0 = Math.ceil((pos - this.pickup) / this.barLen), y;
     g.fillStyle = 'rgba(255,255,255,.13)';
-    for (i = b0; ; i++) {
+    for (i = b0; i < b0 + 64; i++) {
       var bt = this.pickup + i * this.barLen;
       if (bt > pos + visBeats || bt > this.total + 1e-6) break;
       if (bt < -1e-6) continue;
