@@ -52,5 +52,5 @@ PianoSongs.add({
   id: 'noite-feliz', title: 'Noite Feliz', composer: 'F. X. Gruber', level: 2, bpm: 88, timeSig: [3, 4],
   tip: 'Toca calmamente. É a música deste nível que vai mais longe no teclado: do Dó do meio até ao Fá agudo.',
   source: 'https://github.com/MutopiaProject/MutopiaProject/blob/master/ftp/GruberFX/stille_nacht/stille_nacht.ly (soprano; 6/8 escrito em 3/4, transposto de Si bemol para Dó)',
-  right: 'G4:1.5 A4:0.5 G4:1 | E4:3 | G4:1.5 A4:0.5 G4:1 | E4:3 | D5:2 D5:1 | B4:3 | C5:2 C5:1 | G4:3 | A4:2 A4:1 | C5:1.5 B4:0.5 A4:1 | G4:1.5 A4:0.5 G4:1 | E4:3 | A4:2 A4:1 | C5:1.5 B4:0.5 A4:1 | G4:1.5 A4:0.5 G4:1 | E4:3 | D5:2 D5:1 | F5:1.5 D5:0.5 B4:1 | C5:3 | E5:3 | C5:1.5 G4:0.5 E4:1 | G4:1.5 F4:0.5 D4:1 | C4:3',
+  right: 'G4:1.5 A4:0.5 G4:1 | E4:3 | G4:1.5 A4:0.5 G4:1 | E4:3 | D5:2 D5:1 | B4:3 | C5:2 C5:1 | G4:3 | A4:2 A4:1 | C5:1.5 B4:0.5 A4:1 | G4:1.5 A4:0.5 G4:1 | E4:3 | A4:2 A4:1 | C5:1.5 B4:0.5 A4:1 | G4:1.5 A4:0.5 G4:1 | E4:3 | D5:2 D5:1 | F5:1.5 D5:0.5 B4:1 | C5:3 | E5:3 | C5:1.5 G4:0.5 E4:1 | G4:1.5 F4:0.5 D4:1 | C4:3~ | C4:3',
 });

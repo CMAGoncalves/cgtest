@@ -39,8 +39,8 @@ PianoSongs.add({
 PianoSongs.add({
   id: 'amazing-grace', title: 'Amazing Grace', composer: 'Tradicional', level: 3, bpm: 84, timeSig: [3, 4], pickup: 1,
   tip: 'Conta em três, devagar. A esquerda segura cada acorde o compasso inteiro — carrega e deixa soar.',
-  source: 'https://github.com/MutopiaProject/MutopiaProject/blob/master/ftp/Anonymous/new_britain/new_britain.ly (soprano; a nota longa do compasso 7 e a final estão prolongadas e repetidas no compasso seguinte; acompanhamento nosso)',
-  right: 'D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | D5:3 | D5:2 B4:1 | D5:1.5 B4:0.5 D5:0.5 B4:0.5 | G4:2 D4:1 | E4:1.5 G4:0.5 G4:0.5 E4:0.5 | D4:2 D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:3 | G4:2',
+  source: 'https://github.com/MutopiaProject/MutopiaProject/blob/master/ftp/Anonymous/new_britain/new_britain.ly (soprano; as duas notas longas ligadas com 5 tempos, como em thesession.org tune 2749 setting 43562; acompanhamento nosso)',
+  right: 'D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | D5:3~ | D5:2 B4:1 | D5:1.5 B4:0.5 D5:0.5 B4:0.5 | G4:2 D4:1 | E4:1.5 G4:0.5 G4:0.5 E4:0.5 | D4:2 D4:1 | G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:3~ | G4:2',
   left:  'R:1 | G3+B3:3 | G3+B3:3 | C3+G3:3 | G3+B3:3 | G3+B3:3 | G3+B3:3 | D3+A3:3 | D3+A3:2 R:1 | G3+B3:3 | G3+B3:3 | C3+G3:3 | G3+B3:3 | G3+B3:3 | G3+B3:2 D3+A3:1 | G3+B3:3 | G3+B3:2',
 });
 PianoSongs.add({
