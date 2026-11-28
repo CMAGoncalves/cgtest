@@ -42,8 +42,13 @@ html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>\s*/
 if (!songsInserted && songFiles.length) throw new Error('index.html não refere js/songs/*.js');
 if (missing.length) throw new Error('ficheiros em falta: ' + missing.join(', '));
 
+// ícones: embutidos como data: URI
+const MIME = { '.svg': 'image/svg+xml', '.png': 'image/png' };
+html = html.replace(/\b(href|src)=["'](icons\/[^"']+)["']/gi, (m, attr, rel) =>
+  attr + '="data:' + MIME[path.extname(rel)] + ';base64,' + fs.readFileSync(path.join(root, rel)).toString('base64') + '"');
+
 // verificação: nada externo
-const leftovers = html.match(/<(?:script|link|img|iframe|audio|video|source)\b[^>]*\b(?:src|href)=["'][^"'#][^"']*["']/gi) || [];
+const leftovers = html.match(/<(?:script|link|img|iframe|audio|video|source)\b[^>]*\b(?:src|href)=["'](?!data:)[^"'#][^"']*["']/gi) || [];
 const urls = (html.match(/url\(\s*["']?(?!data:)[^)]+\)/gi) || []).concat(html.match(/@import[^;]+;/gi) || []);
 if (leftovers.length || urls.length) throw new Error('referências externas por resolver:\n' + leftovers.concat(urls).join('\n'));
 
