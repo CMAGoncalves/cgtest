@@ -15,6 +15,8 @@
  *
  * Token = <notas>:<duração>   notas: C4, F#4, Bb3, acordes com '+', pausa = R
  *                             duração em tempos (semínima = 1): 0.5, 1.5, 1/3, ...
+ * Ligadura de prolongação: '~' no fim do token liga-o ao token seguinte (mesmas notas),
+ *   p.ex. 'D5:3~ | D5:2' soa como uma única nota de 5 tempos.
  * '|' separa compassos (obrigatório; o validador confere a soma de cada compasso).
  */
 (function (root) {
@@ -35,14 +37,21 @@
   }
   /* Devolve { events:[{start,dur,midi:[..]}], bars:[soma de cada compasso], total } (tempos). */
   function parseTrack(str) {
-    var events = [], bars = [], t = 0, barStart = 0;
+    var events = [], bars = [], t = 0, barStart = 0, tied = null;
     String(str || '').split(/\s+/).forEach(function (tok) {
       if (!tok) return;
       if (tok === '|') { bars.push(t - barStart); barStart = t; return; }
       var i = tok.lastIndexOf(':');
       if (i < 1) throw new Error('token inválido: "' + tok + '"');
+      var tie = tok.charAt(tok.length - 1) === '~';
+      if (tie) tok = tok.slice(0, -1);
       var dur = parseDur(tok.slice(i + 1)), head = tok.slice(0, i);
-      if (head !== 'R') events.push({ start: t, dur: dur, midi: head.split('+').map(noteToMidi).sort(function (a, b) { return a - b; }) });
+      if (head !== 'R') {
+        var midi = head.split('+').map(noteToMidi).sort(function (a, b) { return a - b; });
+        if (tied && tied.midi.join() === midi.join()) tied.dur += dur;   // continuação de uma ligadura
+        else { if (tied) throw new Error('ligadura sem continuação antes de "' + tok + '"'); tied = { start: t, dur: dur, midi: midi }; events.push(tied); }
+        if (!tie) tied = null;
+      } else if (tied) throw new Error('ligadura seguida de pausa');
       t += dur;
     });
     if (t - barStart > 1e-9) bars.push(t - barStart);
