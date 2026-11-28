@@ -14,6 +14,8 @@
     if (ctx) return ctx;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
+    /* iPad/iPhone: sem isto o som fica calado quando o aparelho está em modo silencioso. */
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e0) {}
     try { ctx = new AC({ latencyHint: 'interactive' }); }
     catch (e) { try { ctx = new AC(); } catch (e2) { ctx = null; return null; } }
     try {
