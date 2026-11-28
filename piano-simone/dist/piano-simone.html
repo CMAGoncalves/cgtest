@@ -380,6 +380,60 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
 .score-view.missing #score-img { display: none; } .score-view.missing .score-missing { display: block; }
 @media (max-width: 640px) { .score-close { padding: 6px 12px; font-size: 15px; } .score-titles span { display: none; } .score-titles b { font-size: 15px; } .score-tools .icon-btn { width: 40px; } }
 
+/* ================= ARCO ================= */
+.bow-zone { display: none; flex-direction: column; min-width: 0; min-height: 0; border-left: 3px solid rgba(255,255,255,.14); -webkit-user-select: none; user-select: none; }
+.vn.bow-on { grid-template-columns: minmax(120px, 18%) minmax(0, 35%) minmax(0, 1fr); }
+.vn.bow-on .vn-right { display: none; }
+.vn.bow-on .bow-zone { display: flex; }
+.bow-lanes { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; touch-action: none; cursor: ew-resize; overflow: hidden; }
+.bow-lane { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; border-bottom: 2px solid rgba(0,0,0,.35); touch-action: none; overflow: hidden; }
+.bow-lane::before { content: ''; position: absolute; inset: 0; background: var(--sc); opacity: .1; transition: opacity .12s; }
+.bow-lane.prep::before { opacity: .2; } .bow-lane.target::before { opacity: .38; } .bow-lane.bowing::before { opacity: .5; }
+.bow-lane.ok::before { background: var(--ok); opacity: .7; } .bow-lane.wrong::before { background: var(--bad); opacity: .75; }
+.bow-line { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--sc); opacity: .8; }
+.bow-lane[data-s="0"] .bow-line { height: 7px; margin-top: -3.5px; } .bow-lane[data-s="1"] .bow-line { height: 6px; margin-top: -3px; } .bow-lane[data-s="2"] .bow-line { height: 5px; margin-top: -2.5px; }
+.bow-lane.bowing .bow-line { animation: vib .09s linear infinite; }
+@keyframes vib { 50% { transform: translateY(2px); } }
+.bow-name { position: relative; margin-left: 12px; padding: 2px 14px; border-radius: 999px; border: 3px solid var(--sc); color: var(--sc); background: rgba(20,14,40,.92);
+  font-size: clamp(18px, 3.6vh, 30px); font-weight: 900; pointer-events: none; }
+.bow-arrow { position: relative; margin: 0 auto; padding-right: 60px; font-size: clamp(30px, 9vh, 84px); font-weight: 900; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.4); pointer-events: none; white-space: nowrap; }
+.bow-lane.prep .bow-arrow { opacity: .45; }
+.bow-lane[data-bow-dir="down"].target .bow-arrow { animation: nudge-r 1s ease-in-out infinite; }
+.bow-lane[data-bow-dir="up"].target .bow-arrow { animation: nudge-l 1s ease-in-out infinite; }
+@keyframes nudge-r { 50% { transform: translateX(16px); } } @keyframes nudge-l { 50% { transform: translateX(-16px); } }
+/* o arco desenhado: o talão (onde a mão pega) está no dedo; a vara estende-se para a esquerda */
+.bow-stick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 3; }
+.bow-stick.show { opacity: 1; }
+.bow-stick i { position: absolute; right: 0; display: block; }
+.bow-wood { top: -17px; width: 82vw; max-width: 900px; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #b5702f, #6e3d12); transform: translateX(26px); }
+.bow-hair { top: -3px; width: 82vw; max-width: 900px; height: 5px; background: #f6efe0; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.bow-tip { top: -17px; width: 8px; height: 19px; background: #6e3d12; border-radius: 3px 0 0 6px; transform: translateX(calc(-1 * min(82vw, 900px) + 8px)); }
+.bow-frog { top: -15px; width: 34px; height: 19px; border-radius: 4px; background: #17120f; border: 2px solid #d9c9a0; transform: translateX(26px); }
+.bow-live { position: absolute; right: 12px; top: 8px; padding: 5px 16px; border-radius: 999px; background: rgba(255,255,255,.95); color: var(--ink);
+  font-size: clamp(16px, 3vh, 24px); font-weight: 900; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 4; }
+.bow-live.show { opacity: 1; }
+#song.bow .score-box { right: auto; left: 10px; }
+.bow-foot { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; font-size: clamp(12px, 2vh, 16px); font-weight: 800; color: #fff; background: rgba(0,0,0,.35); white-space: nowrap; }
+.bow-foot b { color: #ffd54f; font-size: 1.25em; }
+.vn-bowdir { margin-top: 4px; font-size: min(3vh, 2.1vw); font-weight: 800; white-space: nowrap; }
+.vn-bowdir b { display: inline-block; font-size: 1.9em; line-height: 1; color: #ffd54f; vertical-align: -0.12em; }
+.vn.bow-on .vn-side { padding: 40px 8px 8px; gap: 10px; }
+.vn.bow-on .vn-fin { font-size: min(19vh, 11vw); }
+.vn.bow-on .vn-str { font-size: min(3.4vh, 2.1vw); }
+.vn.bow-on .vn-q { font-size: min(2.4vh, 1.6vw); } .vn.bow-on .vn-nm { font-size: min(3.6vh, 2.4vw); }
+.vn.bow-on .vn-bowdir { font-size: min(2.2vh, 1.45vw); }
+.vn.bow-on .vn-next-card { width: min(100%, 170px); }
+.vn.bow-on .vn-next-card .vn-fin { font-size: min(9vh, 6vw); }
+.vn.bow-on .vn-next-card .vn-str, .vn.bow-on .vn-next-card .vn-nm { font-size: min(2.4vh, 1.7vw); }
+.vn.bow-on .tune-btn { min-height: 52px; font-size: clamp(15px, 2.6vh, 22px); }
+.bow-note { color: #7d76a0; max-width: none; }
+#song.violin #tog-bowdir.hide { display: none; }
+@media (max-width: 640px) {
+  .vn.bow-on { grid-template-columns: 0 42% 1fr; }
+  #vfree .vn.bow-on { grid-template-columns: 70px 38% 1fr; }
+  .bow-arrow { padding-right: 10px; } .bow-foot { font-size: 10px; padding: 3px 6px; }
+}
+
 </style>
 </head>
 <body>
@@ -486,7 +540,10 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
             <button class="tog" data-tog="metro">Metrónomo</button>
             <button class="tog vn-only" data-tog="acc" id="tog-acc">Acompanhamento de piano</button>
             <button class="tog vn-only" data-tog="use4">4.º dedo em vez de corda solta</button>
+            <button class="tog vn-only" data-tog="bow" id="tog-bow">Tocar com arco 🎻</button>
+            <button class="tog vn-only" data-tog="bowDir" id="tog-bowdir">Exigir a direção do arco</button>
           </div>
+          <small class="opt-note bow-note" id="bow-note">As arcadas são sugestões — segue as do teu professor.</small>
         </div>
       </div>
       <div class="mode-btns">
@@ -548,6 +605,7 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
   <header class="topbar">
     <button class="icon-btn" id="vfree-back" aria-label="Voltar">←</button>
     <div class="song-title">🎻 Violino livre</div>
+    <button class="pill-btn" id="vfree-bow">Tocar com arco 🎻</button>
     <button class="pill-btn" id="vfree-labels">Dó Ré Mi</button>
   </header>
   <div class="stage"><div id="vfree-vn"></div></div>
@@ -1218,7 +1276,8 @@ PianoSongs.add({
       lfo.start(t);
     }
     o1.start(t); o2.start(t);
-    var v = { midi: midi, g: g, o1: o1, o2: o2, lfo: lfo, t0: t, released: false, violin: true };
+    var v = { midi: midi, g: g, o1: o1, o2: o2, lfo: lfo, t0: t, released: false, violin: true, peak: peak, level: 1 };
+    stats.violinStarts++;
     o1.onended = function () {
       var i = active.indexOf(v); if (i >= 0) active.splice(i, 1);
       try { g.disconnect(); } catch (e) {}
@@ -1227,7 +1286,8 @@ PianoSongs.add({
     if (active.length > MAX_VOICES) releaseVoice(active[0], t, 0.02);
     return v;
   }
-  var vlive = {};         // id -> voz de violino mantida (toque no braço, afinador)
+  var vlive = {};         // id -> voz de violino mantida (toque no braço, afinador, arco)
+  var stats = { violinStarts: 0 };   // contadores para testes
 
   P.Audio = {
     unlock: unlock,
@@ -1252,8 +1312,36 @@ PianoSongs.add({
       if (vlive[id]) releaseVoice(vlive[id], 0, 0.04);
       vlive[id] = startViolin(midi, 0, vel, vib);
     },
-    violinOff: function (id) {
-      if (vlive[id]) { releaseVoice(vlive[id], 0, 0.05); delete vlive[id]; }
+    violinOff: function (id, tc) {
+      if (vlive[id]) { releaseVoice(vlive[id], 0, tc || 0.05); delete vlive[id]; }
+    },
+    violinActive: function (id) { return !!vlive[id]; },
+    stats: stats,
+    /* arco: mudar a nota sem novo ataque (ligado) */
+    violinPitch: function (id, midi) {
+      var v = vlive[id]; if (!v || !ctx) return;
+      var t = ctx.currentTime, f = freq(midi);
+      v.midi = midi;
+      try { v.o1.frequency.setTargetAtTime(f, t, 0.012); v.o2.frequency.setTargetAtTime(f, t, 0.012); } catch (e) {}
+    },
+    /* arco: volume conforme a velocidade (level ~0.5..1.2) */
+    violinLevel: function (id, level) {
+      var v = vlive[id]; if (!v || !ctx) return;
+      v.level = level;
+      var t = ctx.currentTime;
+      if (t < v.t0 + 0.1 || t < (v.dipUntil || 0)) return;
+      try { v.g.gain.setTargetAtTime(v.peak * level, t, 0.06); } catch (e) {}
+    },
+    /* arco: pequena quebra no som quando o arco muda de direção */
+    violinDip: function (id) {
+      var v = vlive[id]; if (!v || !ctx) return;
+      var t = ctx.currentTime;
+      if (t < v.t0 + 0.1) return;
+      v.dipUntil = t + 0.09;
+      try {
+        v.g.gain.setTargetAtTime(v.peak * 0.2, t, 0.012);
+        v.g.gain.setTargetAtTime(v.peak * v.level, t + 0.04, 0.025);
+      } catch (e) {}
     },
     /* violino: nota agendada, sustentada durante durSec */
     playViolin: function (midi, when, durSec, vel) {
@@ -1654,6 +1742,12 @@ PianoSongs.add({
         '<span class="vn-dot"><b>' + FINGER[n] + '</b><small></small></span></div>';
     }
     html += '</div></div><div class="vn-side vn-right"></div>';
+    // zona do arco (mão direita): 4 faixas horizontais, Sol em cima … Mi em baixo.
+    // Dedo a andar para a DIREITA = arco para baixo ⊓ (do talão para a ponta); para a ESQUERDA = arco para cima V.
+    html += '<div class="bow-zone"><div class="bow-lanes">';
+    for (s = 0; s < 4; s++) html += '<div class="bow-lane" data-bow-string="' + s + '" data-s="' + s + '"><i class="bow-line"></i><b class="bow-name">' + STR_NAMES[s] + '</b><span class="bow-arrow"></span></div>';
+    html += '<div class="bow-stick"><i class="bow-wood"></i><i class="bow-hair"></i><i class="bow-tip"></i><i class="bow-frog"></i></div><div class="bow-live"></div></div>' +
+      '<div class="bow-foot"><span>← <b>V</b> arco para cima</span><span>arco para baixo <b>⊓</b> →</span></div></div>';
     root.innerHTML = html;
     this.left = root.querySelector('.vn-left'); this.right = root.querySelector('.vn-right');
     this.col = root.querySelector('.vn-col'); this.top = root.querySelector('.vn-top');
@@ -1662,6 +1756,11 @@ PianoSongs.add({
     var els = this.board.querySelectorAll('.vn-spot');
     for (var i = 0; i < els.length; i++) this.spots[els[i].getAttribute('data-s') * 10 + (+els[i].getAttribute('data-semi'))] = els[i];
     this.width = 0; this.onLayout = null; this.handler = null; this.sp = null;
+    this.bow = false; this.held = {}; this.onBow = null; this.onBowStop = null; this.bp = null;
+    this.bowZone = root.querySelector('.bow-zone'); this.bowLanes = root.querySelector('.bow-lanes');
+    this.bowStick = root.querySelector('.bow-stick'); this.bowLive = root.querySelector('.bow-live');
+    this.lanes = this.bowLanes.querySelectorAll('.bow-lane');
+    this.initBow();
     this.setSpelling(null);
 
     var ptrs = {};
@@ -1673,11 +1772,16 @@ PianoSongs.add({
     function on(id, k) {
       var midi = +k.getAttribute('data-midi');
       k.classList.add('down');
+      if (self.bow) { self.held[id] = k; self.fingerChanged(); return; }   // com arco: o dedo só "pisa" a corda, sem som
       P.Audio.unlock();
       P.Audio.violinOn('p' + id, midi, 0.85);
       if (self.handler) self.handler(midi, { s: +k.getAttribute('data-s'), semi: +k.getAttribute('data-semi') });
     }
-    function off(id, k) { k.classList.remove('down'); P.Audio.violinOff('p' + id); }
+    function off(id, k) {
+      k.classList.remove('down');
+      if (id in self.held) { delete self.held[id]; self.fingerChanged(); }
+      P.Audio.violinOff('p' + id);
+    }
     this.board.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
@@ -1749,7 +1853,149 @@ PianoSongs.add({
     for (k in map) if (old[k] !== map[k]) { el = this.spots[k]; if (el) el.className += ' ' + map[k]; }
     this.litNow = map;
   };
+  /* ---------- arco ---------- */
+  var DIR_TXT = { '1': '⊓ arco para baixo', '-1': 'V arco para cima' };
+  Fingerboard.prototype.setBow = function (on) {
+    on = !!on;
+    if (this.releaseAll) this.releaseAll();
+    this.stopStroke(); this.bp = null; this.held = {};
+    this.bow = on;
+    this.root.classList.toggle('bow-on', on);
+    this.bowStick.classList.remove('show');
+    this.setBowTarget(-1, 0);
+    this.layout();
+  };
+  /* nota que soa numa corda: o dedo pisado mais alto, ou a corda solta */
+  Fingerboard.prototype.semiOn = function (s) {
+    var best = 0;
+    for (var id in this.held) {
+      var k = this.held[id];
+      if (+k.getAttribute('data-s') === s) best = Math.max(best, +k.getAttribute('data-semi'));
+    }
+    return best;
+  };
+  Fingerboard.prototype.bowState = function () {
+    var b = this.bp;
+    return b && b.sounding ? { sounding: true, s: b.s, midi: b.midi, dir: b.dir } : { sounding: false };
+  };
+  Fingerboard.prototype.emitBow = function (kind) {
+    var b = this.bp;
+    this.bowLive.textContent = DIR_TXT[b.dir] || '';
+    this.bowLive.className = 'bow-live show ' + (b.dir > 0 ? 'down' : 'up');
+    this.bowLive.setAttribute('data-dir', b.dir > 0 ? 'down' : 'up');
+    for (var i = 0; i < 4; i++) this.lanes[i].classList.toggle('bowing', i === b.s);
+    if (this.onBow) this.onBow({ kind: kind, s: b.s, semi: b.midi - OPEN[b.s], midi: b.midi, dir: b.dir });
+  };
+  Fingerboard.prototype.fingerChanged = function () {
+    var b = this.bp;
+    if (!b || !b.sounding) return;
+    var m = OPEN[b.s] + this.semiOn(b.s);
+    if (m === b.midi) return;
+    b.midi = m;
+    P.Audio.violinPitch('bow', m);                     // ligado: muda a nota sem novo ataque
+    this.emitBow('finger');
+  };
+  Fingerboard.prototype.stopStroke = function () {
+    var b = this.bp;
+    clearTimeout(this.bowTimer);
+    if (!b || !b.sounding) return;
+    b.sounding = false; b.moved = 0; b.rev = 0;
+    P.Audio.violinOff('bow', 0.035);                   // desvanece em ~100 ms
+    this.bowLive.classList.remove('show');
+    for (var i = 0; i < 4; i++) this.lanes[i].classList.remove('bowing');
+    if (this.onBowStop) this.onBowStop();
+  };
+  Fingerboard.prototype.flashLane = function (s, cls) {
+    var el = this.lanes[s]; if (!el) return;
+    el.classList.remove('ok', 'wrong');
+    void el.offsetWidth;
+    el.classList.add(cls);
+    clearTimeout(el._ft);
+    el._ft = setTimeout(function () { el.classList.remove(cls); }, 420);
+  };
+  /* seta na faixa da corda da nota atual: dir 1 = ⊓ (para a direita), -1 = V (para a esquerda) */
+  Fingerboard.prototype.setBowTarget = function (s, dir, dim) {
+    for (var i = 0; i < 4; i++) {
+      var el = this.lanes[i], on = i === s;
+      el.classList.toggle('target', on && !dim);
+      el.classList.toggle('prep', on && !!dim);
+      el.querySelector('.bow-arrow').textContent = on ? (dir > 0 ? '⊓ →' : dir < 0 ? '← V' : '') : '';
+      if (on) el.setAttribute('data-bow-dir', dir > 0 ? 'down' : 'up'); else el.removeAttribute('data-bow-dir');
+    }
+  };
+  Fingerboard.prototype.initBow = function () {
+    var self = this, el = this.bowLanes;
+    function laneAt(e) {
+      var r = el.getBoundingClientRect();
+      if (r.height > 0 && e.clientY >= r.top && e.clientY <= r.bottom && (e.clientX || e.clientY)) {
+        return Math.max(0, Math.min(3, Math.floor((e.clientY - r.top) / (r.height / 4))));
+      }
+      var k = e.target && e.target.closest ? e.target.closest('.bow-lane') : null;    // eventos sintéticos sem coordenadas
+      if (k) return +k.getAttribute('data-bow-string');
+      if (r.height > 0 && self.bp) return e.clientY < r.top ? 0 : 3;
+      return self.bp ? self.bp.s : 0;
+    }
+    function stick(e, s) {
+      var r = el.getBoundingClientRect(), st = self.bowStick;
+      st.classList.add('show');
+      st.style.transform = 'translate(' + (e.clientX - r.left).toFixed(1) + 'px,' + ((s + 0.5) * r.height / 4).toFixed(1) + 'px)';
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (!self.bow || self.bp) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      P.Audio.unlock();
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      var s = laneAt(e);
+      self.bp = { id: e.pointerId, x: e.clientX, t: performance.now(), s: s, dir: 0, moved: 0, rev: 0, speed: 0, sounding: false, midi: 0, try: 0 };
+      stick(e, s);
+    });
+    el.addEventListener('pointermove', function (e) {
+      var b = self.bp;
+      if (!b || b.id !== e.pointerId) return;
+      var s = laneAt(e), dx = e.clientX - b.x, t = performance.now();
+      stick(e, s);
+      if (Math.abs(dx) < 1) return;                               // tremor: ignora (não conta como movimento)
+      var d = dx > 0 ? 1 : -1, v = Math.abs(dx) / Math.max(4, t - b.t) * 1000;
+      b.speed = b.speed * 0.6 + v * 0.4;
+      b.x = e.clientX; b.t = t;
+      if (!b.sounding) {
+        if (d !== b.try) { b.try = d; b.moved = 0; }
+        b.moved += Math.abs(dx);
+        if (b.moved >= 5) {                                       // início da arcada
+          b.sounding = true; b.s = s; b.dir = d; b.rev = 0;
+          b.midi = OPEN[s] + self.semiOn(s);
+          P.Audio.violinOn('bow', b.midi, 0.85);
+          self.emitBow('start');
+        }
+      } else if (s !== b.s) {                                     // mudança de corda
+        b.s = s; b.dir = d; b.rev = 0;
+        b.midi = OPEN[s] + self.semiOn(s);
+        P.Audio.violinOn('bow', b.midi, 0.85);
+        self.emitBow('cross');
+      } else if (d !== b.dir) {                                   // mudança de direção: rearticula
+        b.rev += Math.abs(dx);
+        if (b.rev >= 6) { b.dir = d; b.rev = 0; P.Audio.violinDip('bow'); self.emitBow('dir'); }
+      } else b.rev = 0;
+      if (b.sounding) P.Audio.violinLevel('bow', Math.max(0.6, Math.min(1.15, 0.6 + b.speed / 1500 * 0.55)));
+      clearTimeout(self.bowTimer);
+      self.bowTimer = setTimeout(function () { self.stopStroke(); }, 130);   // arco parado → o som apaga-se
+    });
+    function end(e) {
+      var b = self.bp;
+      if (!b || b.id !== e.pointerId) return;
+      self.stopStroke();
+      self.bp = null;
+      self.bowStick.classList.remove('show');
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+  };
+
   Fingerboard.prototype.clear = function () {
+    this.stopStroke();
     this.setLit({});
     for (var k in this.spots) this.spots[k].classList.remove('down', 'ok', 'wrong');
     if (this.releaseAll) this.releaseAll();
@@ -1788,6 +2034,7 @@ PianoSongs.add({
     this.onFinish = null; this.showNames = true;
     this.view = kb; this.fb = null; this.instrument = 'piano';
     this.acc = true; this.use4 = false; this.metro = false; this.loadKey = '';
+    this.bow = false; this.bowStrict = false; this.lastBowMidi = -1;
     this._frame = function () { self.frame(); };
     kb.onLayout = function () { if (self.view === kb) self.resize(); };
     this.resize();
@@ -1868,6 +2115,12 @@ PianoSongs.add({
     notes.sort(function (a, b) { return a.start - b.start || a.midi - b.midi; });
     this.notes = notes; this.total = total;
     this.melody = notes.filter(function (n) { return !n.acc; });
+    // arcadas sugeridas: alternam ⊓ (1) e V (-1); recomeçam em ⊓ no início e depois de uma pausa de 1 tempo ou mais
+    var prevEnd = -99, dir = -1;
+    this.melody.forEach(function (n) {
+      dir = (n.start - prevEnd >= 1 - 1e-6) ? 1 : -dir;
+      n.bow = dir; prevEnd = n.start + n.dur;
+    });
     this.spell = V.spelling(song.right);
     this.fb.setSpelling(this.spell);
     this.barLen = PianoSongs.barLength(song) || 4;
@@ -1924,7 +2177,7 @@ PianoSongs.add({
     this.pos = -lead; this.base = this.pos; this.anchor = nowSec();
     this.waiting = false; this.paused = false; this.done = false;
     this.score = 0; this.combo = 0; this.maxCombo = 0;
-    this.nPerfect = 0; this.nGood = 0; this.nMiss = 0; this.nWrong = 0; this.nDone = 0;
+    this.nPerfect = 0; this.nGood = 0; this.nMiss = 0; this.nWrong = 0; this.nDone = 0; this.lastBowMidi = -1;
     this.lastScroll = 0;
     this.els.countdown.textContent = '';
     this.els.waitHint.classList.toggle('show', false);
@@ -1964,7 +2217,7 @@ PianoSongs.add({
   Game.prototype.expected = function () {
     var s = this.steps[this.stepIdx];
     if (this.mode !== 'learn' || !s) return [];
-    if (this.isViolin()) return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return { string: n.s, semi: n.semi, finger: n.fin, midi: n.midi }; });
+    if (this.isViolin()) return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return { string: n.s, semi: n.semi, finger: n.fin, midi: n.midi, bow: n.bow > 0 ? 'down' : 'up' }; });
     return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return n.midi; });
   };
 
@@ -1973,6 +2226,36 @@ PianoSongs.add({
     if (this.isViolin()) { if (spot) this.fb.flash(spot.s, spot.semi, cls); }
     else this.kb.flash(midi, cls);
   };
+  /* arco (violino com "Tocar com arco"): ev = { kind: 'start'|'dir'|'cross'|'finger', s, semi, midi, dir }
+   *  start = início de arcada, dir = mudança de direção, cross = mudança de corda, finger = mudança de dedo (ligado) */
+  Game.prototype.onBow = function (ev) {
+    if (this.done || this.paused || !this.isViolin() || !this.bow) return;
+    var spot = { s: ev.s, semi: ev.semi };
+    if (this.mode === 'play') {
+      this._hit = false; this.onNote(ev.midi, spot);
+      if (this._hit) this.fb.flashLane(ev.s, 'ok');
+      return;
+    }
+    if (this.mode !== 'learn') return;
+    var st = this.steps[this.stepIdx];
+    if (!st) return;
+    var E = st.notes[0];
+    if (this.bowStrict && ev.kind === 'finger') return;            // com direção exigida não há ligados
+    var pitchOk = ev.midi === E.midi, dirOk = !this.bowStrict || ev.dir === E.bow;
+    if (pitchOk && dirOk) {
+      this.lastBowMidi = ev.midi;
+      this.onNote(ev.midi, spot);
+      this.fb.flashLane(ev.s, 'ok');
+      return;
+    }
+    if (ev.kind !== 'start' && ev.kind !== 'dir') return;          // passagens (corda/dedo) não contam como engano
+    if (!pitchOk && ev.midi === this.lastBowMidi) return;          // ainda a tocar a nota anterior
+    this.nWrong++;
+    this.fb.flashLane(ev.s, 'wrong');
+    this.fb.flash(ev.s, ev.semi, 'wrong');
+    if (pitchOk) this.feedback(E.bow > 0 ? 'Arco para baixo ⊓' : 'Arco para cima V', 'fb-miss');
+  };
+
   /* spot = { s, semi } quando a nota vem do braço do violino */
   Game.prototype.onNote = function (midi, spot) {
     if (this.done || this.paused) return;
@@ -1983,7 +2266,7 @@ PianoSongs.add({
       for (var i = 0; i < s.notes.length; i++) if (s.notes[i].midi === midi) hit = s.notes[i];
       if (hit) {
         if (s.got[midi]) return;
-        s.got[midi] = true; hit.state = 1; this.nDone++;
+        s.got[midi] = true; hit.state = 1; this.nDone++; this._hit = true;
         this.flashKey(midi, 'ok', spot);
         var all = s.notes.every(function (n) { return s.got[n.midi]; });
         if (all) {
@@ -2008,7 +2291,7 @@ PianoSongs.add({
         if (d < bestD) { bestD = d; best = n; }
       }
       if (best && bestD <= GOOD) {
-        best.state = 1; this.combo++; this.nDone++;
+        best.state = 1; this.combo++; this.nDone++; this._hit = true;
         if (this.combo > this.maxCombo) this.maxCombo = this.combo;
         var perfect = bestD <= PERFECT;
         if (perfect) this.nPerfect++; else this.nGood++;
@@ -2124,9 +2407,10 @@ PianoSongs.add({
     if (cur) map[cur.s * 10 + cur.semi] = sounding ? (this.mode === 'learn' ? 'lit target' : 'lit') : 'next';
     if (nxt && sounding && !(nxt.s === cur.s && nxt.semi === cur.semi)) map[nxt.s * 10 + nxt.semi] = 'next';
     this.fb.setLit(map);
-    var key = (cur ? mel.indexOf(cur) : -1) + '|' + (sounding ? 1 : 0) + '|' + this.mode;
+    var key = (cur ? mel.indexOf(cur) : -1) + '|' + (sounding ? 1 : 0) + '|' + this.mode + '|' + this.bow;
     if (key !== this.vnKey) {
       this.vnKey = key;
+      this.fb.setBowTarget(cur && this.bow ? cur.s : -1, cur ? cur.bow : 0, !sounding);
       if (this.onViolinNote) this.onViolinNote(cur, nxt, sounding);
     }
   };
@@ -2247,9 +2531,17 @@ PianoSongs.add({
       // número do dedo, junto à base da barra (visível até a barra sair)
       var ty = Math.min(yb, H) - fs * 0.5 - 5;
       if (ty - fs * 0.5 > yt - 1) {
-        g.font = '900 ' + fs + 'px ' + FONT;
         g.fillStyle = 'rgba(30,16,60,.9)';
-        g.fillText(String(n.fin), x + w / 2, ty);
+        if (this.bow && w >= 48) {                               // dedo + arcada (⊓ / V)
+          var f2 = Math.min(fs, w * 0.36);
+          g.font = '900 ' + f2 + 'px ' + FONT;
+          g.fillText(String(n.fin), x + w * 0.34, ty);
+          g.font = '800 ' + (f2 * 0.82) + 'px ' + FONT;
+          g.fillText(n.bow > 0 ? '⊓' : 'V', x + w * 0.7, ty);
+        } else {
+          g.font = '900 ' + fs + 'px ' + FONT;
+          g.fillText(String(n.fin), x + w / 2, ty);
+        }
       }
       g.globalAlpha = 1;
     }
@@ -2543,6 +2835,7 @@ window.PianoScores = {
     hands: 'B', speed: Store.get('speed', 1), labels: Store.get('labels', true),
     instrument: Store.get('instrument', 'piano') === 'violin' ? 'violin' : 'piano',   // preferência
     acc: Store.get('vAcc', true), use4: Store.get('v4', false), metro: Store.get('metro', false),
+    bow: !!Store.get('vBow', false), bowDir: !!Store.get('vBowDir', false),
   };
   var lastMode = 'learn', curMode = null, optsDirty = false, resumeOnClose = false;
   var V = P.Violin;
@@ -2623,7 +2916,9 @@ window.PianoScores = {
     var inst = instFor(current), violin = inst === 'violin';
     $('song').classList.toggle('violin', violin);
     game.acc = opts.acc; game.use4 = opts.use4; game.metro = opts.metro;
+    game.bow = violin && opts.bow; game.bowStrict = opts.bowDir;
     game.setInstrument(inst);
+    applyBow(violin);
     if (violin) songFb.layout(); else songKb.layout();
     game.hands = 'B';
     game.load(current);
@@ -2633,7 +2928,7 @@ window.PianoScores = {
     else P.Input.setActive(songKb, function (m) { game.onNote(m); });
     $('legend-l').style.display = game.hasLeft ? '' : 'none';
     $('vn-lg-acc').style.display = violin && game.hasLeft && opts.acc ? '' : 'none';
-    $('wait-hint').textContent = violin ? 'Toca no sítio iluminado 👇' : 'Carrega nas teclas iluminadas 👇';
+    $('wait-hint').textContent = !violin ? 'Carrega nas teclas iluminadas 👇' : opts.bow ? 'Pisa a corda com o dedo e passa o arco 👉' : 'Toca no sítio iluminado 👇';
     $('score-box').style.display = 'none';
     $('song-progress').style.width = '0%';
   }
@@ -2650,13 +2945,22 @@ window.PianoScores = {
   }
 
   /* cartões grandes do violino: nota atual (corda + dedo) e a seguinte */
+  /* arco: no modo com arco o braço fica à esquerda (cartões ainda mais à esquerda) e a zona do arco à direita */
+  function applyBow(violin) {
+    var on = !!(violin && opts.bow);
+    songFb.setBow(on);
+    (on ? songFb.left : songFb.right).appendChild($('vn-next'));
+    $('song').classList.toggle('bow', on);
+    songFb.layout();
+  }
   function vnCard(n, cap, extra) {
     if (!n) return '';
     return '<div class="vn-cap">' + cap + '</div>' +
       '<div class="vn-str">Corda <b>' + V.STR_NAMES[n.s] + '</b></div>' +
       '<div class="vn-fin">' + n.fin + '</div>' +
       (extra ? '<div class="vn-q">' + V.QUAL[n.semi] + '</div>' : '') +
-      '<div class="vn-nm">' + V.name(n.midi, game.spell) + '</div>';
+      '<div class="vn-nm">' + V.name(n.midi, game.spell) + '</div>' +
+      (game.bow ? '<div class="vn-bowdir" data-bow="' + (n.bow > 0 ? 'down' : 'up') + '">' + (n.bow > 0 ? '<b>⊓</b> arco para baixo' : '<b>V</b> arco para cima') + '</div>' : '');
   }
   function showViolinNote(cur, nxt, sounding) {
     var a = $('vn-now'), b = $('vn-next');
@@ -2674,6 +2978,8 @@ window.PianoScores = {
     $('inst-note').classList.toggle('show', !ok);
     $('opt-hands').style.display = game.hasLeft && !violin ? '' : 'none';
     $('tog-acc').classList.toggle('hide', !game.hasLeft);
+    $('tog-bowdir').classList.toggle('hide', !opts.bow);
+    $('bow-note').classList.toggle('show', violin && opts.bow);
     setSeg('hands-seg', 'data-hands', opts.hands);
     setSeg('speed-seg', 'data-speed', opts.speed);
     setSeg('labels-seg', 'data-labels', opts.labels ? 1 : 0);
@@ -2692,7 +2998,7 @@ window.PianoScores = {
     optsDirty = false;
     resumeOnClose = !first && game.isActive() && !game.paused;
     if (game.isActive()) game.pause();
-    $('results').classList.remove('show');
+    $('results').classList.remove('show'); stopConfetti();
     $('start-card').classList.add('show');
   }
   var startFirst = false;
@@ -2711,6 +3017,7 @@ window.PianoScores = {
     lastMode = curMode = mode;
     game.hands = opts.hands; game.speed = opts.speed; game.showNames = opts.labels;
     game.acc = opts.acc; game.use4 = opts.use4; game.metro = opts.metro;
+    game.bow = game.isViolin() && opts.bow; game.bowStrict = opts.bowDir;
     if (game.loadKey !== [current.id, game.instrument, game.acc, game.use4].join('|')) game.load(current);
     setSeg('mode-seg', 'data-mode', mode);
     game.start(mode);
@@ -2887,6 +3194,8 @@ window.PianoScores = {
     show('vfree');
     P.Input.setActive(null, null);
     freeFb.setSpelling(null);
+    freeFb.setBow(opts.bow);
+    $('vfree-bow').classList.toggle('on', !!opts.bow);
     freeFb.layout();
   }
   function openQuiz() {
@@ -2915,6 +3224,7 @@ window.PianoScores = {
       '<span class="lg-acc" id="vn-lg-acc"><i></i>piano a acompanhar</span></div>' +
       '<div class="vn-card vn-next-card empty" id="vn-next"></div>';
     songFb.handler = function (m, spot) { game.onNote(m, spot); };
+    songFb.onBow = function (ev) { game.onBow(ev); };
     game.fb = songFb;
     game.onViolinNote = showViolinNote;
     freeFb = new P.Fingerboard($('vfree-vn'));
@@ -2944,6 +3254,7 @@ window.PianoScores = {
     $('btn-free').onclick = function () { P.Audio.unlock(); openFree(); };
     $('btn-quiz').onclick = function () { P.Audio.unlock(); openQuiz(); };
     $('btn-vfree').onclick = function () { P.Audio.unlock(); openVFree(); };
+    $('vfree-bow').onclick = function () { opts.bow = !opts.bow; Store.set('vBow', opts.bow); openVFree(); };
     $('vfree-labels').onclick = function () { opts.labels = !opts.labels; Store.set('labels', opts.labels); applyLabels(); };
     $('song-back').onclick = $('vfree-back').onclick = $('free-back').onclick = $('quiz-back').onclick = $('res-menu').onclick = goHome;
     $('song-restart').onclick = function () { startMode(curMode || lastMode); };
@@ -2972,9 +3283,9 @@ window.PianoScores = {
       else if (b.hasAttribute('data-tog')) {
         var k = b.getAttribute('data-tog');
         opts[k] = !opts[k];
-        Store.set({ metro: 'metro', acc: 'vAcc', use4: 'v4' }[k], opts[k]);
+        Store.set({ metro: 'metro', acc: 'vAcc', use4: 'v4', bow: 'vBow', bowDir: 'vBowDir' }[k], opts[k]);
         optsDirty = true;
-        if (k !== 'metro' && game.isViolin()) { applyInstrument(); resumeOnClose = false; }
+        if (k !== 'metro' && k !== 'bowDir' && game.isViolin()) { applyInstrument(); resumeOnClose = false; }
         refreshStartOpts();
       }
       else if (b.hasAttribute('data-hands')) { opts.hands = opts.handsPref = b.getAttribute('data-hands'); optsDirty = true; setSeg('hands-seg', 'data-hands', opts.hands); }

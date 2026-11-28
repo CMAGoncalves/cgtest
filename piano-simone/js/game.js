@@ -27,6 +27,7 @@
     this.onFinish = null; this.showNames = true;
     this.view = kb; this.fb = null; this.instrument = 'piano';
     this.acc = true; this.use4 = false; this.metro = false; this.loadKey = '';
+    this.bow = false; this.bowStrict = false; this.lastBowMidi = -1;
     this._frame = function () { self.frame(); };
     kb.onLayout = function () { if (self.view === kb) self.resize(); };
     this.resize();
@@ -107,6 +108,12 @@
     notes.sort(function (a, b) { return a.start - b.start || a.midi - b.midi; });
     this.notes = notes; this.total = total;
     this.melody = notes.filter(function (n) { return !n.acc; });
+    // arcadas sugeridas: alternam ⊓ (1) e V (-1); recomeçam em ⊓ no início e depois de uma pausa de 1 tempo ou mais
+    var prevEnd = -99, dir = -1;
+    this.melody.forEach(function (n) {
+      dir = (n.start - prevEnd >= 1 - 1e-6) ? 1 : -dir;
+      n.bow = dir; prevEnd = n.start + n.dur;
+    });
     this.spell = V.spelling(song.right);
     this.fb.setSpelling(this.spell);
     this.barLen = PianoSongs.barLength(song) || 4;
@@ -163,7 +170,7 @@
     this.pos = -lead; this.base = this.pos; this.anchor = nowSec();
     this.waiting = false; this.paused = false; this.done = false;
     this.score = 0; this.combo = 0; this.maxCombo = 0;
-    this.nPerfect = 0; this.nGood = 0; this.nMiss = 0; this.nWrong = 0; this.nDone = 0;
+    this.nPerfect = 0; this.nGood = 0; this.nMiss = 0; this.nWrong = 0; this.nDone = 0; this.lastBowMidi = -1;
     this.lastScroll = 0;
     this.els.countdown.textContent = '';
     this.els.waitHint.classList.toggle('show', false);
@@ -203,7 +210,7 @@
   Game.prototype.expected = function () {
     var s = this.steps[this.stepIdx];
     if (this.mode !== 'learn' || !s) return [];
-    if (this.isViolin()) return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return { string: n.s, semi: n.semi, finger: n.fin, midi: n.midi }; });
+    if (this.isViolin()) return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return { string: n.s, semi: n.semi, finger: n.fin, midi: n.midi, bow: n.bow > 0 ? 'down' : 'up' }; });
     return s.notes.filter(function (n) { return !s.got[n.midi]; }).map(function (n) { return n.midi; });
   };
 
@@ -212,6 +219,36 @@
     if (this.isViolin()) { if (spot) this.fb.flash(spot.s, spot.semi, cls); }
     else this.kb.flash(midi, cls);
   };
+  /* arco (violino com "Tocar com arco"): ev = { kind: 'start'|'dir'|'cross'|'finger', s, semi, midi, dir }
+   *  start = início de arcada, dir = mudança de direção, cross = mudança de corda, finger = mudança de dedo (ligado) */
+  Game.prototype.onBow = function (ev) {
+    if (this.done || this.paused || !this.isViolin() || !this.bow) return;
+    var spot = { s: ev.s, semi: ev.semi };
+    if (this.mode === 'play') {
+      this._hit = false; this.onNote(ev.midi, spot);
+      if (this._hit) this.fb.flashLane(ev.s, 'ok');
+      return;
+    }
+    if (this.mode !== 'learn') return;
+    var st = this.steps[this.stepIdx];
+    if (!st) return;
+    var E = st.notes[0];
+    if (this.bowStrict && ev.kind === 'finger') return;            // com direção exigida não há ligados
+    var pitchOk = ev.midi === E.midi, dirOk = !this.bowStrict || ev.dir === E.bow;
+    if (pitchOk && dirOk) {
+      this.lastBowMidi = ev.midi;
+      this.onNote(ev.midi, spot);
+      this.fb.flashLane(ev.s, 'ok');
+      return;
+    }
+    if (ev.kind !== 'start' && ev.kind !== 'dir') return;          // passagens (corda/dedo) não contam como engano
+    if (!pitchOk && ev.midi === this.lastBowMidi) return;          // ainda a tocar a nota anterior
+    this.nWrong++;
+    this.fb.flashLane(ev.s, 'wrong');
+    this.fb.flash(ev.s, ev.semi, 'wrong');
+    if (pitchOk) this.feedback(E.bow > 0 ? 'Arco para baixo ⊓' : 'Arco para cima V', 'fb-miss');
+  };
+
   /* spot = { s, semi } quando a nota vem do braço do violino */
   Game.prototype.onNote = function (midi, spot) {
     if (this.done || this.paused) return;
@@ -222,7 +259,7 @@
       for (var i = 0; i < s.notes.length; i++) if (s.notes[i].midi === midi) hit = s.notes[i];
       if (hit) {
         if (s.got[midi]) return;
-        s.got[midi] = true; hit.state = 1; this.nDone++;
+        s.got[midi] = true; hit.state = 1; this.nDone++; this._hit = true;
         this.flashKey(midi, 'ok', spot);
         var all = s.notes.every(function (n) { return s.got[n.midi]; });
         if (all) {
@@ -247,7 +284,7 @@
         if (d < bestD) { bestD = d; best = n; }
       }
       if (best && bestD <= GOOD) {
-        best.state = 1; this.combo++; this.nDone++;
+        best.state = 1; this.combo++; this.nDone++; this._hit = true;
         if (this.combo > this.maxCombo) this.maxCombo = this.combo;
         var perfect = bestD <= PERFECT;
         if (perfect) this.nPerfect++; else this.nGood++;
@@ -363,9 +400,10 @@
     if (cur) map[cur.s * 10 + cur.semi] = sounding ? (this.mode === 'learn' ? 'lit target' : 'lit') : 'next';
     if (nxt && sounding && !(nxt.s === cur.s && nxt.semi === cur.semi)) map[nxt.s * 10 + nxt.semi] = 'next';
     this.fb.setLit(map);
-    var key = (cur ? mel.indexOf(cur) : -1) + '|' + (sounding ? 1 : 0) + '|' + this.mode;
+    var key = (cur ? mel.indexOf(cur) : -1) + '|' + (sounding ? 1 : 0) + '|' + this.mode + '|' + this.bow;
     if (key !== this.vnKey) {
       this.vnKey = key;
+      this.fb.setBowTarget(cur && this.bow ? cur.s : -1, cur ? cur.bow : 0, !sounding);
       if (this.onViolinNote) this.onViolinNote(cur, nxt, sounding);
     }
   };
@@ -486,9 +524,17 @@
       // número do dedo, junto à base da barra (visível até a barra sair)
       var ty = Math.min(yb, H) - fs * 0.5 - 5;
       if (ty - fs * 0.5 > yt - 1) {
-        g.font = '900 ' + fs + 'px ' + FONT;
         g.fillStyle = 'rgba(30,16,60,.9)';
-        g.fillText(String(n.fin), x + w / 2, ty);
+        if (this.bow && w >= 48) {                               // dedo + arcada (⊓ / V)
+          var f2 = Math.min(fs, w * 0.36);
+          g.font = '900 ' + f2 + 'px ' + FONT;
+          g.fillText(String(n.fin), x + w * 0.34, ty);
+          g.font = '800 ' + (f2 * 0.82) + 'px ' + FONT;
+          g.fillText(n.bow > 0 ? '⊓' : 'V', x + w * 0.7, ty);
+        } else {
+          g.font = '900 ' + fs + 'px ' + FONT;
+          g.fillText(String(n.fin), x + w / 2, ty);
+        }
       }
       g.globalAlpha = 1;
     }

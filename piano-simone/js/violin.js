@@ -80,6 +80,12 @@
         '<span class="vn-dot"><b>' + FINGER[n] + '</b><small></small></span></div>';
     }
     html += '</div></div><div class="vn-side vn-right"></div>';
+    // zona do arco (mão direita): 4 faixas horizontais, Sol em cima … Mi em baixo.
+    // Dedo a andar para a DIREITA = arco para baixo ⊓ (do talão para a ponta); para a ESQUERDA = arco para cima V.
+    html += '<div class="bow-zone"><div class="bow-lanes">';
+    for (s = 0; s < 4; s++) html += '<div class="bow-lane" data-bow-string="' + s + '" data-s="' + s + '"><i class="bow-line"></i><b class="bow-name">' + STR_NAMES[s] + '</b><span class="bow-arrow"></span></div>';
+    html += '<div class="bow-stick"><i class="bow-wood"></i><i class="bow-hair"></i><i class="bow-tip"></i><i class="bow-frog"></i></div><div class="bow-live"></div></div>' +
+      '<div class="bow-foot"><span>← <b>V</b> arco para cima</span><span>arco para baixo <b>⊓</b> →</span></div></div>';
     root.innerHTML = html;
     this.left = root.querySelector('.vn-left'); this.right = root.querySelector('.vn-right');
     this.col = root.querySelector('.vn-col'); this.top = root.querySelector('.vn-top');
@@ -88,6 +94,11 @@
     var els = this.board.querySelectorAll('.vn-spot');
     for (var i = 0; i < els.length; i++) this.spots[els[i].getAttribute('data-s') * 10 + (+els[i].getAttribute('data-semi'))] = els[i];
     this.width = 0; this.onLayout = null; this.handler = null; this.sp = null;
+    this.bow = false; this.held = {}; this.onBow = null; this.onBowStop = null; this.bp = null;
+    this.bowZone = root.querySelector('.bow-zone'); this.bowLanes = root.querySelector('.bow-lanes');
+    this.bowStick = root.querySelector('.bow-stick'); this.bowLive = root.querySelector('.bow-live');
+    this.lanes = this.bowLanes.querySelectorAll('.bow-lane');
+    this.initBow();
     this.setSpelling(null);
 
     var ptrs = {};
@@ -99,11 +110,16 @@
     function on(id, k) {
       var midi = +k.getAttribute('data-midi');
       k.classList.add('down');
+      if (self.bow) { self.held[id] = k; self.fingerChanged(); return; }   // com arco: o dedo só "pisa" a corda, sem som
       P.Audio.unlock();
       P.Audio.violinOn('p' + id, midi, 0.85);
       if (self.handler) self.handler(midi, { s: +k.getAttribute('data-s'), semi: +k.getAttribute('data-semi') });
     }
-    function off(id, k) { k.classList.remove('down'); P.Audio.violinOff('p' + id); }
+    function off(id, k) {
+      k.classList.remove('down');
+      if (id in self.held) { delete self.held[id]; self.fingerChanged(); }
+      P.Audio.violinOff('p' + id);
+    }
     this.board.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
@@ -175,7 +191,149 @@
     for (k in map) if (old[k] !== map[k]) { el = this.spots[k]; if (el) el.className += ' ' + map[k]; }
     this.litNow = map;
   };
+  /* ---------- arco ---------- */
+  var DIR_TXT = { '1': '⊓ arco para baixo', '-1': 'V arco para cima' };
+  Fingerboard.prototype.setBow = function (on) {
+    on = !!on;
+    if (this.releaseAll) this.releaseAll();
+    this.stopStroke(); this.bp = null; this.held = {};
+    this.bow = on;
+    this.root.classList.toggle('bow-on', on);
+    this.bowStick.classList.remove('show');
+    this.setBowTarget(-1, 0);
+    this.layout();
+  };
+  /* nota que soa numa corda: o dedo pisado mais alto, ou a corda solta */
+  Fingerboard.prototype.semiOn = function (s) {
+    var best = 0;
+    for (var id in this.held) {
+      var k = this.held[id];
+      if (+k.getAttribute('data-s') === s) best = Math.max(best, +k.getAttribute('data-semi'));
+    }
+    return best;
+  };
+  Fingerboard.prototype.bowState = function () {
+    var b = this.bp;
+    return b && b.sounding ? { sounding: true, s: b.s, midi: b.midi, dir: b.dir } : { sounding: false };
+  };
+  Fingerboard.prototype.emitBow = function (kind) {
+    var b = this.bp;
+    this.bowLive.textContent = DIR_TXT[b.dir] || '';
+    this.bowLive.className = 'bow-live show ' + (b.dir > 0 ? 'down' : 'up');
+    this.bowLive.setAttribute('data-dir', b.dir > 0 ? 'down' : 'up');
+    for (var i = 0; i < 4; i++) this.lanes[i].classList.toggle('bowing', i === b.s);
+    if (this.onBow) this.onBow({ kind: kind, s: b.s, semi: b.midi - OPEN[b.s], midi: b.midi, dir: b.dir });
+  };
+  Fingerboard.prototype.fingerChanged = function () {
+    var b = this.bp;
+    if (!b || !b.sounding) return;
+    var m = OPEN[b.s] + this.semiOn(b.s);
+    if (m === b.midi) return;
+    b.midi = m;
+    P.Audio.violinPitch('bow', m);                     // ligado: muda a nota sem novo ataque
+    this.emitBow('finger');
+  };
+  Fingerboard.prototype.stopStroke = function () {
+    var b = this.bp;
+    clearTimeout(this.bowTimer);
+    if (!b || !b.sounding) return;
+    b.sounding = false; b.moved = 0; b.rev = 0;
+    P.Audio.violinOff('bow', 0.035);                   // desvanece em ~100 ms
+    this.bowLive.classList.remove('show');
+    for (var i = 0; i < 4; i++) this.lanes[i].classList.remove('bowing');
+    if (this.onBowStop) this.onBowStop();
+  };
+  Fingerboard.prototype.flashLane = function (s, cls) {
+    var el = this.lanes[s]; if (!el) return;
+    el.classList.remove('ok', 'wrong');
+    void el.offsetWidth;
+    el.classList.add(cls);
+    clearTimeout(el._ft);
+    el._ft = setTimeout(function () { el.classList.remove(cls); }, 420);
+  };
+  /* seta na faixa da corda da nota atual: dir 1 = ⊓ (para a direita), -1 = V (para a esquerda) */
+  Fingerboard.prototype.setBowTarget = function (s, dir, dim) {
+    for (var i = 0; i < 4; i++) {
+      var el = this.lanes[i], on = i === s;
+      el.classList.toggle('target', on && !dim);
+      el.classList.toggle('prep', on && !!dim);
+      el.querySelector('.bow-arrow').textContent = on ? (dir > 0 ? '⊓ →' : dir < 0 ? '← V' : '') : '';
+      if (on) el.setAttribute('data-bow-dir', dir > 0 ? 'down' : 'up'); else el.removeAttribute('data-bow-dir');
+    }
+  };
+  Fingerboard.prototype.initBow = function () {
+    var self = this, el = this.bowLanes;
+    function laneAt(e) {
+      var r = el.getBoundingClientRect();
+      if (r.height > 0 && e.clientY >= r.top && e.clientY <= r.bottom && (e.clientX || e.clientY)) {
+        return Math.max(0, Math.min(3, Math.floor((e.clientY - r.top) / (r.height / 4))));
+      }
+      var k = e.target && e.target.closest ? e.target.closest('.bow-lane') : null;    // eventos sintéticos sem coordenadas
+      if (k) return +k.getAttribute('data-bow-string');
+      if (r.height > 0 && self.bp) return e.clientY < r.top ? 0 : 3;
+      return self.bp ? self.bp.s : 0;
+    }
+    function stick(e, s) {
+      var r = el.getBoundingClientRect(), st = self.bowStick;
+      st.classList.add('show');
+      st.style.transform = 'translate(' + (e.clientX - r.left).toFixed(1) + 'px,' + ((s + 0.5) * r.height / 4).toFixed(1) + 'px)';
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (!self.bow || self.bp) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      P.Audio.unlock();
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      var s = laneAt(e);
+      self.bp = { id: e.pointerId, x: e.clientX, t: performance.now(), s: s, dir: 0, moved: 0, rev: 0, speed: 0, sounding: false, midi: 0, try: 0 };
+      stick(e, s);
+    });
+    el.addEventListener('pointermove', function (e) {
+      var b = self.bp;
+      if (!b || b.id !== e.pointerId) return;
+      var s = laneAt(e), dx = e.clientX - b.x, t = performance.now();
+      stick(e, s);
+      if (Math.abs(dx) < 1) return;                               // tremor: ignora (não conta como movimento)
+      var d = dx > 0 ? 1 : -1, v = Math.abs(dx) / Math.max(4, t - b.t) * 1000;
+      b.speed = b.speed * 0.6 + v * 0.4;
+      b.x = e.clientX; b.t = t;
+      if (!b.sounding) {
+        if (d !== b.try) { b.try = d; b.moved = 0; }
+        b.moved += Math.abs(dx);
+        if (b.moved >= 5) {                                       // início da arcada
+          b.sounding = true; b.s = s; b.dir = d; b.rev = 0;
+          b.midi = OPEN[s] + self.semiOn(s);
+          P.Audio.violinOn('bow', b.midi, 0.85);
+          self.emitBow('start');
+        }
+      } else if (s !== b.s) {                                     // mudança de corda
+        b.s = s; b.dir = d; b.rev = 0;
+        b.midi = OPEN[s] + self.semiOn(s);
+        P.Audio.violinOn('bow', b.midi, 0.85);
+        self.emitBow('cross');
+      } else if (d !== b.dir) {                                   // mudança de direção: rearticula
+        b.rev += Math.abs(dx);
+        if (b.rev >= 6) { b.dir = d; b.rev = 0; P.Audio.violinDip('bow'); self.emitBow('dir'); }
+      } else b.rev = 0;
+      if (b.sounding) P.Audio.violinLevel('bow', Math.max(0.6, Math.min(1.15, 0.6 + b.speed / 1500 * 0.55)));
+      clearTimeout(self.bowTimer);
+      self.bowTimer = setTimeout(function () { self.stopStroke(); }, 130);   // arco parado → o som apaga-se
+    });
+    function end(e) {
+      var b = self.bp;
+      if (!b || b.id !== e.pointerId) return;
+      self.stopStroke();
+      self.bp = null;
+      self.bowStick.classList.remove('show');
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+  };
+
   Fingerboard.prototype.clear = function () {
+    this.stopStroke();
     this.setLit({});
     for (var k in this.spots) this.spots[k].classList.remove('down', 'ok', 'wrong');
     if (this.releaseAll) this.releaseAll();

@@ -366,3 +366,57 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
 .score-missing { display: none; padding: 40px 20px; font-size: 18px; font-weight: 700; color: #7d76a0; }
 .score-view.missing #score-img { display: none; } .score-view.missing .score-missing { display: block; }
 @media (max-width: 640px) { .score-close { padding: 6px 12px; font-size: 15px; } .score-titles span { display: none; } .score-titles b { font-size: 15px; } .score-tools .icon-btn { width: 40px; } }
+
+/* ================= ARCO ================= */
+.bow-zone { display: none; flex-direction: column; min-width: 0; min-height: 0; border-left: 3px solid rgba(255,255,255,.14); -webkit-user-select: none; user-select: none; }
+.vn.bow-on { grid-template-columns: minmax(120px, 18%) minmax(0, 35%) minmax(0, 1fr); }
+.vn.bow-on .vn-right { display: none; }
+.vn.bow-on .bow-zone { display: flex; }
+.bow-lanes { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; touch-action: none; cursor: ew-resize; overflow: hidden; }
+.bow-lane { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; border-bottom: 2px solid rgba(0,0,0,.35); touch-action: none; overflow: hidden; }
+.bow-lane::before { content: ''; position: absolute; inset: 0; background: var(--sc); opacity: .1; transition: opacity .12s; }
+.bow-lane.prep::before { opacity: .2; } .bow-lane.target::before { opacity: .38; } .bow-lane.bowing::before { opacity: .5; }
+.bow-lane.ok::before { background: var(--ok); opacity: .7; } .bow-lane.wrong::before { background: var(--bad); opacity: .75; }
+.bow-line { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--sc); opacity: .8; }
+.bow-lane[data-s="0"] .bow-line { height: 7px; margin-top: -3.5px; } .bow-lane[data-s="1"] .bow-line { height: 6px; margin-top: -3px; } .bow-lane[data-s="2"] .bow-line { height: 5px; margin-top: -2.5px; }
+.bow-lane.bowing .bow-line { animation: vib .09s linear infinite; }
+@keyframes vib { 50% { transform: translateY(2px); } }
+.bow-name { position: relative; margin-left: 12px; padding: 2px 14px; border-radius: 999px; border: 3px solid var(--sc); color: var(--sc); background: rgba(20,14,40,.92);
+  font-size: clamp(18px, 3.6vh, 30px); font-weight: 900; pointer-events: none; }
+.bow-arrow { position: relative; margin: 0 auto; padding-right: 60px; font-size: clamp(30px, 9vh, 84px); font-weight: 900; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.4); pointer-events: none; white-space: nowrap; }
+.bow-lane.prep .bow-arrow { opacity: .45; }
+.bow-lane[data-bow-dir="down"].target .bow-arrow { animation: nudge-r 1s ease-in-out infinite; }
+.bow-lane[data-bow-dir="up"].target .bow-arrow { animation: nudge-l 1s ease-in-out infinite; }
+@keyframes nudge-r { 50% { transform: translateX(16px); } } @keyframes nudge-l { 50% { transform: translateX(-16px); } }
+/* o arco desenhado: o talão (onde a mão pega) está no dedo; a vara estende-se para a esquerda */
+.bow-stick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 3; }
+.bow-stick.show { opacity: 1; }
+.bow-stick i { position: absolute; right: 0; display: block; }
+.bow-wood { top: -17px; width: 82vw; max-width: 900px; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #b5702f, #6e3d12); transform: translateX(26px); }
+.bow-hair { top: -3px; width: 82vw; max-width: 900px; height: 5px; background: #f6efe0; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.bow-tip { top: -17px; width: 8px; height: 19px; background: #6e3d12; border-radius: 3px 0 0 6px; transform: translateX(calc(-1 * min(82vw, 900px) + 8px)); }
+.bow-frog { top: -15px; width: 34px; height: 19px; border-radius: 4px; background: #17120f; border: 2px solid #d9c9a0; transform: translateX(26px); }
+.bow-live { position: absolute; right: 12px; top: 8px; padding: 5px 16px; border-radius: 999px; background: rgba(255,255,255,.95); color: var(--ink);
+  font-size: clamp(16px, 3vh, 24px); font-weight: 900; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 4; }
+.bow-live.show { opacity: 1; }
+#song.bow .score-box { right: auto; left: 10px; }
+.bow-foot { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; font-size: clamp(12px, 2vh, 16px); font-weight: 800; color: #fff; background: rgba(0,0,0,.35); white-space: nowrap; }
+.bow-foot b { color: #ffd54f; font-size: 1.25em; }
+.vn-bowdir { margin-top: 4px; font-size: min(3vh, 2.1vw); font-weight: 800; white-space: nowrap; }
+.vn-bowdir b { display: inline-block; font-size: 1.9em; line-height: 1; color: #ffd54f; vertical-align: -0.12em; }
+.vn.bow-on .vn-side { padding: 40px 8px 8px; gap: 10px; }
+.vn.bow-on .vn-fin { font-size: min(19vh, 11vw); }
+.vn.bow-on .vn-str { font-size: min(3.4vh, 2.1vw); }
+.vn.bow-on .vn-q { font-size: min(2.4vh, 1.6vw); } .vn.bow-on .vn-nm { font-size: min(3.6vh, 2.4vw); }
+.vn.bow-on .vn-bowdir { font-size: min(2.2vh, 1.45vw); }
+.vn.bow-on .vn-next-card { width: min(100%, 170px); }
+.vn.bow-on .vn-next-card .vn-fin { font-size: min(9vh, 6vw); }
+.vn.bow-on .vn-next-card .vn-str, .vn.bow-on .vn-next-card .vn-nm { font-size: min(2.4vh, 1.7vw); }
+.vn.bow-on .tune-btn { min-height: 52px; font-size: clamp(15px, 2.6vh, 22px); }
+.bow-note { color: #7d76a0; max-width: none; }
+#song.violin #tog-bowdir.hide { display: none; }
+@media (max-width: 640px) {
+  .vn.bow-on { grid-template-columns: 0 42% 1fr; }
+  #vfree .vn.bow-on { grid-template-columns: 70px 38% 1fr; }
+  .bow-arrow { padding-right: 10px; } .bow-foot { font-size: 10px; padding: 3px 6px; }
+}

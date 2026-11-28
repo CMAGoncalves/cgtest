@@ -138,7 +138,8 @@
       lfo.start(t);
     }
     o1.start(t); o2.start(t);
-    var v = { midi: midi, g: g, o1: o1, o2: o2, lfo: lfo, t0: t, released: false, violin: true };
+    var v = { midi: midi, g: g, o1: o1, o2: o2, lfo: lfo, t0: t, released: false, violin: true, peak: peak, level: 1 };
+    stats.violinStarts++;
     o1.onended = function () {
       var i = active.indexOf(v); if (i >= 0) active.splice(i, 1);
       try { g.disconnect(); } catch (e) {}
@@ -147,7 +148,8 @@
     if (active.length > MAX_VOICES) releaseVoice(active[0], t, 0.02);
     return v;
   }
-  var vlive = {};         // id -> voz de violino mantida (toque no braço, afinador)
+  var vlive = {};         // id -> voz de violino mantida (toque no braço, afinador, arco)
+  var stats = { violinStarts: 0 };   // contadores para testes
 
   P.Audio = {
     unlock: unlock,
@@ -172,8 +174,36 @@
       if (vlive[id]) releaseVoice(vlive[id], 0, 0.04);
       vlive[id] = startViolin(midi, 0, vel, vib);
     },
-    violinOff: function (id) {
-      if (vlive[id]) { releaseVoice(vlive[id], 0, 0.05); delete vlive[id]; }
+    violinOff: function (id, tc) {
+      if (vlive[id]) { releaseVoice(vlive[id], 0, tc || 0.05); delete vlive[id]; }
+    },
+    violinActive: function (id) { return !!vlive[id]; },
+    stats: stats,
+    /* arco: mudar a nota sem novo ataque (ligado) */
+    violinPitch: function (id, midi) {
+      var v = vlive[id]; if (!v || !ctx) return;
+      var t = ctx.currentTime, f = freq(midi);
+      v.midi = midi;
+      try { v.o1.frequency.setTargetAtTime(f, t, 0.012); v.o2.frequency.setTargetAtTime(f, t, 0.012); } catch (e) {}
+    },
+    /* arco: volume conforme a velocidade (level ~0.5..1.2) */
+    violinLevel: function (id, level) {
+      var v = vlive[id]; if (!v || !ctx) return;
+      v.level = level;
+      var t = ctx.currentTime;
+      if (t < v.t0 + 0.1 || t < (v.dipUntil || 0)) return;
+      try { v.g.gain.setTargetAtTime(v.peak * level, t, 0.06); } catch (e) {}
+    },
+    /* arco: pequena quebra no som quando o arco muda de direção */
+    violinDip: function (id) {
+      var v = vlive[id]; if (!v || !ctx) return;
+      var t = ctx.currentTime;
+      if (t < v.t0 + 0.1) return;
+      v.dipUntil = t + 0.09;
+      try {
+        v.g.gain.setTargetAtTime(v.peak * 0.2, t, 0.012);
+        v.g.gain.setTargetAtTime(v.peak * v.level, t + 0.04, 0.025);
+      } catch (e) {}
     },
     /* violino: nota agendada, sustentada durante durSec */
     playViolin: function (midi, when, durSec, vel) {
