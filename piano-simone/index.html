@@ -48,6 +48,7 @@
       <button data-mode="learn">🐢 <span>Aprender</span></button>
       <button data-mode="play">🎮 <span>Tocar</span></button>
     </div>
+    <button class="icon-btn" id="song-score" aria-label="Partitura" title="Partitura" hidden>🎼</button>
     <button class="icon-btn" id="song-restart" aria-label="Recomeçar" title="Recomeçar">↻</button>
     <button class="icon-btn" id="song-pause" aria-label="Pausa" title="Pausa">⏸</button>
     <button class="icon-btn" id="song-options" aria-label="Opções" title="Opções">⚙</button>
@@ -74,6 +75,7 @@
       <button class="card-close" id="start-close" aria-label="Fechar">✕</button>
       <h2 id="start-title"></h2>
       <div class="composer" id="start-composer"></div>
+      <button class="pill-btn score-btn" id="start-score" hidden>🎼 Partitura</button>
       <div class="tip" id="start-tip"></div>
       <div class="opts">
         <div class="opt" id="opt-inst">
@@ -122,6 +124,23 @@
         <button class="mode-btn m-learn" data-mode="learn"><b>🐢 Aprender</b><small>A música espera por ti</small></button>
         <button class="mode-btn m-play" data-mode="play"><b>🎮 Tocar</b><small>Toca no ritmo certo!</small></button>
       </div>
+    </div>
+  </div>
+
+  <div class="score-view" id="score-view">
+    <header class="score-head">
+      <button class="big-btn score-close" id="score-close" aria-label="Fechar partitura">✕ Fechar</button>
+      <div class="score-titles"><b id="score-title"></b><span id="score-composer"></span></div>
+      <div class="score-tools">
+        <button class="icon-btn" id="score-play" aria-label="Ouvir / pausa" title="Ouvir a música">▶</button>
+        <button class="pill-btn" id="score-speed" title="Velocidade">100%</button>
+        <button class="icon-btn" id="score-zoom-out" aria-label="Diminuir">A−</button>
+        <button class="icon-btn" id="score-zoom-in" aria-label="Aumentar">A+</button>
+      </div>
+    </header>
+    <div class="score-scroll" id="score-scroll">
+      <img id="score-img" alt="Partitura" draggable="false">
+      <p class="score-missing" id="score-missing">Não consegui abrir a partitura desta música. 🙈</p>
     </div>
   </div>
 
@@ -193,6 +212,7 @@
 <script src="js/violin.js"></script>
 <script src="js/game.js"></script>
 <script src="js/quiz.js"></script>
+<script src="js/scores.js" onerror="void 0"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@
   };
   var PERFECT = 0.10, GOOD = 0.25;      // janelas de tempo (segundos)
   var VISIBLE_SEC = 3.2;                // quanto tempo de música se vê no ecrã (a 100%)
+  var VIOLIN_VISIBLE_SEC = 2.6;         // no violino as barras são maiores (números legíveis de longe)
 
   function nowSec() { return performance.now() / 1000; }
 
@@ -446,7 +447,7 @@
     var g = this.g, W = this.W, H = this.H, V = P.Violin, fb = this.fb, pos = this.pos, i, n, s, ln;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.clearRect(0, 0, W, H);
-    var bps = this.song.bpm / 60, ppb = H / (VISIBLE_SEC * bps), visBeats = H / ppb;
+    var bps = this.song.bpm / 60, ppb = H / (VIOLIN_VISIBLE_SEC * bps), visBeats = H / ppb;
     for (s = 0; s < 4; s++) {
       ln = fb.lane(s);
       g.globalAlpha = 0.07; g.fillStyle = V.STR_COL[s]; g.fillRect(ln.x + 2, 0, ln.w - 4, H);
@@ -470,8 +471,8 @@
       if (n.start + n.dur < pos) continue;
       ln = fb.lane(n.s);
       var w = Math.min(ln.w * 0.66, 120), x = ln.x + (ln.w - w) / 2;
-      var fs = Math.max(15, Math.min(40, w * 0.5));
-      var yb = H - (n.start - pos) * ppb, h = Math.max(fs + 8, n.dur * ppb - 4), yt = yb - h;
+      var yb = H - (n.start - pos) * ppb, h = Math.max(20, n.dur * ppb - 4), yt = yb - h;
+      var fs = Math.max(15, Math.min(40, w * 0.5, h - 6));
       var alpha = 1;
       if (n.state === 1 && this.mode === 'play') alpha = 0.35;
       if (n.state === 2) alpha = 0.3;

@@ -147,7 +147,7 @@
     if (!w || !h) return;
     this.width = w;
     // unidade para o tamanho dos sítios: limitada pela altura do braço e pela largura da corda
-    this.root.style.setProperty('--u', Math.max(2, Math.min(h / 100, w / 4 / 13.5)).toFixed(2) + 'px');
+    this.root.style.setProperty('--u', Math.max(2, Math.min(h / 100, w / 4 / 14.5)).toFixed(2) + 'px');
     if (this.onLayout) this.onLayout();
   };
   Fingerboard.prototype.lane = function (s) { var w = this.width / 4; return { x: s * w, w: w }; };

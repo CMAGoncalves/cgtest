@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Junta index.html + CSS + todo o JS (incluindo todos os js/songs/*.js existentes)
- * num único ficheiro autónomo: dist/piano-simone.html
+ * num único ficheiro autónomo: dist/piano-simone.html (+ dist/index.html igual).
+ * As partituras (scores/*.svg) são copiadas para dist/scores/ — dist/ fica uma pasta pronta a publicar.
  * Uso: node tools/build.js
  */
 'use strict';
@@ -27,7 +28,7 @@ const songFiles = fs.existsSync(songDir)
   : [];
 const done = new Set();
 let songsInserted = false;
-const missing = [];
+const missing = [], skipped = [];
 
 html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>\s*/gi, (tag, src) => {
   if (src.indexOf('js/songs/') === 0) {
@@ -35,7 +36,11 @@ html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>\s*/
     songsInserted = true;
     return songFiles.map((f) => { done.add(f); return inlineJs(f); }).join('\n') + '\n';
   }
-  if (!exists(src)) { missing.push(src); return ''; }
+  if (!exists(src)) {
+    // ficheiro opcional (tem onerror, p. ex. js/scores.js): se não existir, fica de fora
+    if (/\bonerror=/i.test(tag)) { skipped.push(src); return ''; }
+    missing.push(src); return '';
+  }
   done.add(src);
   return inlineJs(src) + '\n';
 });
@@ -57,4 +62,16 @@ fs.mkdirSync(outDir, { recursive: true });
 const out = path.join(outDir, 'piano-simone.html');
 fs.writeFileSync(out, html);
 console.log('OK  ' + path.relative(root, out) + '  (' + (html.length / 1024).toFixed(1) + ' kB)');
+// pasta dist/ pronta a publicar: index.html (cópia), ícone para iOS e as partituras (SVG, não embutidas)
+fs.writeFileSync(path.join(outDir, 'index.html'), html);
+const touchIcon = path.join(root, 'icons', 'apple-touch-icon.png');
+if (fs.existsSync(touchIcon)) fs.copyFileSync(touchIcon, path.join(outDir, 'apple-touch-icon.png'));
+const scoreSrc = path.join(root, 'scores'), scoreDst = path.join(outDir, 'scores');
+let nScores = 0;
+if (fs.existsSync(scoreDst)) for (const f of fs.readdirSync(scoreDst)) if (f.endsWith('.svg')) fs.unlinkSync(path.join(scoreDst, f));
+if (fs.existsSync(scoreSrc)) {
+  fs.mkdirSync(scoreDst, { recursive: true });
+  for (const f of fs.readdirSync(scoreSrc)) if (f.endsWith('.svg')) { fs.copyFileSync(path.join(scoreSrc, f), path.join(scoreDst, f)); nScores++; }
+}
+console.log('    dist/index.html (cópia), ' + nScores + ' partituras em dist/scores/' + (skipped.length ? ', opcionais em falta: ' + skipped.join(', ') : ''));
 console.log('    ' + done.size + ' scripts embutidos, ' + songFiles.length + ' ficheiros de músicas: ' + songFiles.map((f) => path.basename(f)).join(', '));

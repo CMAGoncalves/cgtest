@@ -93,6 +93,7 @@
     P.Audio.stopAll();
     P.Input.setActive(null, null);
     hideOverlays();
+    $('score-view').classList.remove('show');
     stopConfetti();
     buildHome();
     show('home');
@@ -138,6 +139,8 @@
     show('song');
     applyInstrument();
     $('song-title').textContent = song.title;
+    $('song-score').hidden = $('start-score').hidden = !scoreInfo(song);
+    $('score-view').classList.remove('show');
     setSeg('mode-seg', 'data-mode', '');
     showStart(true);
   }
@@ -181,14 +184,16 @@
     $('start-tip').innerHTML = s.tip ? '<span class="tip-ico">💡</span> ' + esc(s.tip) : '';
     $('start-tip').style.display = s.tip ? '' : 'none';
     refreshStartOpts();
-    $('start-close').style.display = first ? 'none' : '';
+    startFirst = !!first;      // no primeiro cartão, ✕ volta à lista de músicas
     optsDirty = false;
     resumeOnClose = !first && game.isActive() && !game.paused;
     if (game.isActive()) game.pause();
     $('results').classList.remove('show');
     $('start-card').classList.add('show');
   }
+  var startFirst = false;
   function closeStart() {
+    if (startFirst) { goHome(); return; }
     $('start-card').classList.remove('show');
     if (optsDirty && curMode) { startMode(curMode); return; }
     if (resumeOnClose) game.resume();
@@ -197,6 +202,7 @@
 
   function startMode(mode) {
     P.Audio.unlock();
+    optsDirtyFromScore = false;
     hideOverlays(); stopConfetti();
     lastMode = curMode = mode;
     game.hands = opts.hands; game.speed = opts.speed; game.showNames = opts.labels;
@@ -209,6 +215,7 @@
   function updatePauseBtn() { $('song-pause').textContent = game.paused ? '▶' : '⏸'; }
   function togglePause() {
     if (!game.isActive()) return;
+    if (game.paused && optsDirtyFromScore && curMode) { startMode(curMode); return; }   // velocidade mudada na partitura
     if (game.paused) game.resume(); else game.pause();
     updatePauseBtn();
   }
@@ -219,6 +226,7 @@
   }
 
   function showResults(res) {
+    if (scoreOpen() && res.mode === 'listen') { updateScoreTools(); return; }   // a seguir a partitura: sem cartão por cima
     var title, msg, stats = '', nextLabel, nextFn, violin = res.instrument === 'violin';
     if (res.mode === 'listen') {
       $('res-stars').innerHTML = '<span class="res-emoji">' + (violin ? '🎻' : '🎧') + '</span>';
@@ -263,6 +271,60 @@
     Store.set('instrument', opts.instrument);
     if (current && screen === 'song') { applyInstrument(); refreshStartOpts(); }
   }
+
+  /* ---------- partitura ---------- */
+  var ZOOMS = [0.75, 1, 1.5, 2], SPEEDS = [0.5, 0.75, 1], zoomIdx = 1;
+  function scoreInfo(song) { var sc = window.PianoScores || {}; return song && sc[song.id] ? sc[song.id] : null; }
+  function scoreOpen() { return $('score-view').classList.contains('show'); }
+  function applyZoom() {
+    var base = Math.min($('score-scroll').clientWidth, 1100);
+    $('score-img').style.width = Math.round(base * ZOOMS[zoomIdx]) + 'px';
+    $('score-zoom-out').disabled = zoomIdx === 0; $('score-zoom-in').disabled = zoomIdx === ZOOMS.length - 1;
+  }
+  function updateScoreTools() {
+    var playing = game.isActive() && !game.paused && game.mode === 'listen';
+    $('score-play').textContent = playing ? '⏸' : '▶';
+    $('score-play').classList.toggle('on', playing);
+    $('score-speed').textContent = Math.round(opts.speed * 100) + '%';
+  }
+  /* abrir a partitura põe o jogo em pausa; ao fechar fica como estiver (em pausa, ou a tocar se ela carregou em ▶ aqui) */
+  function openScore() {
+    var info = scoreInfo(current);
+    if (!info) return;
+    if (game.isActive() && !game.paused) { game.pause(); updatePauseBtn(); }
+    var img = $('score-img'), src = 'scores/' + current.id + '.svg';
+    $('score-view').classList.remove('missing');
+    if (img.getAttribute('data-id') !== current.id) {
+      img.setAttribute('data-id', current.id);
+      if (info.w && info.h) { img.setAttribute('width', info.w); img.setAttribute('height', info.h); }
+      img.src = src;
+    }
+    $('score-title').textContent = current.title;
+    $('score-composer').textContent = current.composer || '';
+    $('score-view').classList.add('show');
+    $('score-scroll').scrollTop = 0; $('score-scroll').scrollLeft = 0;
+    applyZoom(); updateScoreTools();
+  }
+  function closeScore() {
+    $('score-view').classList.remove('show');
+    updatePauseBtn();
+  }
+  /* ▶ dentro da partitura: ouvir a música enquanto se segue a pauta */
+  function scorePlay() {
+    P.Audio.unlock();
+    if (game.isActive() && game.mode === 'listen' && !optsDirtyFromScore) { if (game.paused) game.resume(); else game.pause(); }
+    else startMode('listen');
+    updatePauseBtn(); updateScoreTools();
+  }
+  function scoreSpeed() {
+    var i = SPEEDS.indexOf(opts.speed);
+    opts.speed = SPEEDS[(i + 1) % SPEEDS.length];
+    Store.set('speed', opts.speed);
+    if (game.isActive() && game.mode === 'listen' && !game.paused) startMode('listen');
+    else if (game.isActive()) optsDirtyFromScore = true;
+    updateScoreTools();
+  }
+  var optsDirtyFromScore = false;
 
   /* ---------- confettis ---------- */
   var confRaf = 0;
@@ -383,6 +445,15 @@
     $('song-restart').onclick = function () { startMode(curMode || lastMode); };
     $('res-again').onclick = function () { startMode(curMode || lastMode); };
     $('song-pause').onclick = togglePause;
+    $('song-score').onclick = $('start-score').onclick = function (e) { e.stopPropagation(); openScore(); };
+    $('score-close').onclick = closeScore;
+    $('score-play').onclick = scorePlay;
+    $('score-speed').onclick = scoreSpeed;
+    $('score-zoom-in').onclick = function () { if (zoomIdx < ZOOMS.length - 1) { zoomIdx++; applyZoom(); } };
+    $('score-zoom-out').onclick = function () { if (zoomIdx > 0) { zoomIdx--; applyZoom(); } };
+    $('score-img').onerror = function () { $('score-view').classList.add('missing'); };
+    $('score-img').onload = function () { $('score-view').classList.remove('missing'); };
+    window.addEventListener('resize', function () { if (scoreOpen()) applyZoom(); });
     $('song-options').onclick = function () { showStart(false); };
     $('start-close').onclick = closeStart;
     $('mode-seg').addEventListener('click', function (e) {
@@ -429,9 +500,10 @@
     });
     window.addEventListener('keydown', function (e) {
       if (e.code === 'Escape') {
-        if ($('start-card').classList.contains('show') && $('start-close').style.display !== 'none') closeStart();
+        if (scoreOpen()) closeScore();
+        else if ($('start-card').classList.contains('show')) closeStart();
         else if (screen !== 'home') goHome();
-      } else if (e.code === 'Space' && screen === 'song' && !$('start-card').classList.contains('show') && !$('results').classList.contains('show')) {
+      } else if (e.code === 'Space' && screen === 'song' && !scoreOpen() && !$('start-card').classList.contains('show') && !$('results').classList.contains('show')) {
         e.preventDefault(); togglePause();
       }
     });
