@@ -153,7 +153,6 @@
   function applyBow(violin) {
     var on = !!(violin && opts.bow);
     songFb.setBow(on);
-    (on ? songFb.left : songFb.right).appendChild($('vn-next'));
     $('song').classList.toggle('bow', on);
     songFb.layout();
   }
@@ -174,6 +173,13 @@
     b.className = 'vn-card vn-next-card' + (nxt ? '' : ' empty');
     b.innerHTML = vnCard(nxt, 'A seguir', false);
     if (nxt) b.setAttribute('data-s', nxt.s);
+    // modo arco: em vez dos cartões, uma faixa compacta por cima da zona do arco
+    function strip(n, cap, cls) {
+      if (!n) return '';
+      return '<div class="bs ' + cls + '" data-s="' + n.s + '"><span class="bs-cap">' + cap + '</span><b class="bs-pill">' + V.STR_NAMES[n.s] + '</b>' +
+        '<b class="bs-fin">' + n.fin + '</b><span class="bs-nm">' + V.name(n.midi, game.spell) + '</span><b class="bs-dir">' + (n.bow > 0 ? '⊓' : 'V') + '</b></div>';
+    }
+    songFb.bowStrip.innerHTML = strip(cur, sounding ? 'Agora' : 'Prepara', 'bs-now' + (sounding ? '' : ' prep')) + strip(nxt, 'A seguir', 'bs-next');
   }
   function refreshStartOpts() {
     var ok = V.playable(current), violin = instFor(current) === 'violin';
@@ -398,6 +404,7 @@
     show('vfree');
     P.Input.setActive(null, null);
     freeFb.setSpelling(null);
+    (opts.bow ? freeFb.bowStrip : freeFb.left).appendChild($('tune-box'));    // com arco, os botões de afinar vão para a faixa de cima
     freeFb.setBow(opts.bow);
     $('vfree-bow').classList.toggle('on', !!opts.bow);
     freeFb.layout();
@@ -433,10 +440,10 @@
     game.onViolinNote = showViolinNote;
     freeFb = new P.Fingerboard($('vfree-vn'));
     freeFb.root.classList.add('no-top');
-    freeFb.left.innerHTML = '<div class="tune-title">Afinar</div>' +
-      [3, 2, 1, 0].map(function (s) { return '<button class="tune-btn" data-s="' + s + '" data-tune="' + s + '">🔊 ' + V.STR_NAMES[s] + '</button>'; }).join('');
+    freeFb.left.innerHTML = '<div class="tune-box" id="tune-box"><div class="tune-title">Afinar</div>' +
+      [3, 2, 1, 0].map(function (s) { return '<button class="tune-btn" data-s="' + s + '" data-tune="' + s + '">🔊 ' + V.STR_NAMES[s] + '</button>'; }).join('') + '</div>';
     freeFb.right.innerHTML = '<p class="vfree-tip">Toca nos sítios do braço para ouvir cada nota.<br><b>0</b> = corda solta, <b>1–4</b> = dedos.<br>Os botões <b>Afinar</b> tocam a corda solta sem parar: afina o teu violino até soar igual!</p>';
-    freeFb.left.addEventListener('click', function (e) {
+    $('tune-box').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.tune-btn') : null;
       if (b) toggleTuner(+b.getAttribute('data-tune'), b);
     });

@@ -59,6 +59,7 @@
 
   /* posição vertical (0..100 %) de cada sítio no braço: distâncias proporcionais às reais */
   var NUT = 14, SPAN = 79;
+  var BOW_NUT = 12, BOW_CELL = 88 / 7;              // modo arco: pestana a 12 %, 7 células iguais
   function yOf(semi) {
     if (semi === 0) return NUT / 2;
     return NUT + (1 - Math.pow(2, -semi / 12)) / (1 - Math.pow(2, -7 / 12)) * SPAN;
@@ -82,10 +83,10 @@
     html += '</div></div><div class="vn-side vn-right"></div>';
     // zona do arco (mão direita): 4 faixas horizontais, Sol em cima … Mi em baixo.
     // Dedo a andar para a DIREITA = arco para baixo ⊓ (do talão para a ponta); para a ESQUERDA = arco para cima V.
-    html += '<div class="bow-zone"><div class="bow-lanes">';
+    html += '<div class="bow-zone"><div class="bow-strip"></div><div class="bow-lanes"><i class="bow-bridge"></i><span class="bow-f bow-f1">ƒ</span><span class="bow-f bow-f2">ƒ</span>';
     for (s = 0; s < 4; s++) html += '<div class="bow-lane" data-bow-string="' + s + '" data-s="' + s + '"><i class="bow-line"></i><b class="bow-name">' + STR_NAMES[s] + '</b><span class="bow-arrow"></span></div>';
     html += '<div class="bow-stick"><i class="bow-wood"></i><i class="bow-hair"></i><i class="bow-tip"></i><i class="bow-frog"></i></div><div class="bow-live"></div></div>' +
-      '<div class="bow-foot"><span>← <b>V</b> arco para cima</span><span>arco para baixo <b>⊓</b> →</span></div></div>';
+      '<div class="bow-foot"><span><i>talão</i> ← <b>V</b> arco para cima</span><span>arco para baixo <b>⊓</b> → <i>ponta</i></span></div></div>';
     root.innerHTML = html;
     this.left = root.querySelector('.vn-left'); this.right = root.querySelector('.vn-right');
     this.col = root.querySelector('.vn-col'); this.top = root.querySelector('.vn-top');
@@ -96,10 +97,12 @@
     this.width = 0; this.onLayout = null; this.handler = null; this.sp = null;
     this.bow = false; this.held = {}; this.onBow = null; this.onBowStop = null; this.bp = null;
     this.bowZone = root.querySelector('.bow-zone'); this.bowLanes = root.querySelector('.bow-lanes');
+    this.bowStrip = root.querySelector('.bow-strip');
     this.bowStick = root.querySelector('.bow-stick'); this.bowLive = root.querySelector('.bow-live');
     this.lanes = this.bowLanes.querySelectorAll('.bow-lane');
     this.initBow();
     this.setSpelling(null);
+    this.place();
 
     var ptrs = {};
     function spotAt(x, y) {
@@ -164,7 +167,28 @@
     this.width = w;
     // unidade para o tamanho dos sítios: limitada pela altura do braço e pela largura da corda
     this.root.style.setProperty('--u', Math.max(2, Math.min(h / 100, w / 4 / 14.5)).toFixed(2) + 'px');
+    // com arco: sítios grandes (≥ 64 px quando cabe), limitados pela célula e pela largura da corda
+    this.root.style.setProperty('--dot', Math.max(30, Math.min(h * BOW_CELL / 100 * 0.95, w / 4 * 0.66, 92)).toFixed(1) + 'px');
+    var bl = this.bowLanes.clientWidth;
+    if (bl) this.root.style.setProperty('--bowlen', bl + 'px');         // o arco tem o comprimento da faixa
     if (this.onLayout) this.onLayout();
+  };
+  /* posições dos sítios: sem arco, distâncias proporcionais às reais; com arco, células iguais e grandes
+   * (cada meio-tom continua a ter o seu sítio; a célula inteira é zona de toque) */
+  Fingerboard.prototype.place = function () {
+    var bow = this.bow, k, el, n, y, h, i;
+    for (k in this.spots) {
+      el = this.spots[k]; n = +el.getAttribute('data-semi');
+      if (bow) { h = n === 0 ? BOW_NUT : BOW_CELL; y = n === 0 ? BOW_NUT / 2 : BOW_NUT + (n - 0.5) * BOW_CELL; }
+      else {
+        y = yOf(n);
+        h = n === 0 ? NUT : n === 7 ? yOf(7) - yOf(6) : n === 1 ? yOf(2) - yOf(1) : (yOf(n + 1) - yOf(n - 1)) / 2;
+      }
+      el.style.top = (y - h / 2).toFixed(2) + '%'; el.style.height = h.toFixed(2) + '%';
+    }
+    var tapes = this.board.querySelectorAll('.vn-tape'), T = [2, 4, 5, 7];
+    for (i = 0; i < tapes.length; i++) tapes[i].style.top = (bow ? BOW_NUT + (T[i] - 0.5) * BOW_CELL : yOf(T[i])).toFixed(2) + '%';
+    this.board.querySelector('.vn-nut').style.top = (bow ? BOW_NUT : NUT) + '%';
   };
   Fingerboard.prototype.lane = function (s) { var w = this.width / 4; return { x: s * w, w: w }; };
   Fingerboard.prototype.setSpelling = function (sp) {
@@ -199,6 +223,7 @@
     this.stopStroke(); this.bp = null; this.held = {};
     this.bow = on;
     this.root.classList.toggle('bow-on', on);
+    this.place();
     this.bowStick.classList.remove('show');
     this.setBowTarget(-1, 0);
     this.layout();
@@ -244,11 +269,23 @@
     var b = this.bp;
     clearTimeout(this.bowTimer);
     if (!b || !b.sounding) return;
-    b.sounding = false; b.moved = 0; b.rev = 0;
+    b.sounding = false; b.moved = 0; b.rev = 0; b.try = 0;
+    clearInterval(this.bowTick);
     P.Audio.violinOff('bow', 0.035);                   // desvanece em ~100 ms
     this.bowLive.classList.remove('show');
     for (var i = 0; i < 4; i++) this.lanes[i].classList.remove('bowing');
     if (this.onBowStop) this.onBowStop();
+  };
+  /* volume do arco: segue a velocidade suavizada; com o dedo parado na faixa o som vai baixando (~350 ms)
+   * até um mínimo e só se cala ao levantar o dedo ou após ~600 ms sem movimento */
+  Fingerboard.prototype.bowLevel = function () {
+    var b = this.bp;
+    if (!b || !b.sounding) { clearInterval(this.bowTick); return; }
+    var idle = performance.now() - b.last;
+    if (idle > 600) { this.stopStroke(); return; }
+    var lv = Math.max(0.6, Math.min(1.15, 0.6 + b.speed / 1500 * 0.55));
+    if (idle > 70) { lv = 0.16 + (lv - 0.16) * Math.max(0, 1 - (idle - 70) / 350); b.speed *= 0.9; }
+    P.Audio.violinLevel('bow', lv);
   };
   Fingerboard.prototype.flashLane = function (s, cls) {
     var el = this.lanes[s]; if (!el) return;
@@ -292,7 +329,7 @@
       P.Audio.unlock();
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
       var s = laneAt(e);
-      self.bp = { id: e.pointerId, x: e.clientX, t: performance.now(), s: s, dir: 0, moved: 0, rev: 0, speed: 0, sounding: false, midi: 0, try: 0 };
+      self.bp = { id: e.pointerId, x: e.clientX, t: performance.now(), s: s, dir: 0, moved: 0, rev: 0, speed: 0, sounding: false, midi: 0, try: 0, last: performance.now() };
       stick(e, s);
     });
     el.addEventListener('pointermove', function (e) {
@@ -302,7 +339,8 @@
       stick(e, s);
       if (Math.abs(dx) < 1) return;                               // tremor: ignora (não conta como movimento)
       var d = dx > 0 ? 1 : -1, v = Math.abs(dx) / Math.max(4, t - b.t) * 1000;
-      b.speed = b.speed * 0.6 + v * 0.4;
+      b.speed = b.speed * 0.72 + v * 0.28;                         // velocidade do arco, suavizada
+      b.last = t;
       b.x = e.clientX; b.t = t;
       if (!b.sounding) {
         if (d !== b.try) { b.try = d; b.moved = 0; }
@@ -312,6 +350,8 @@
           b.midi = OPEN[s] + self.semiOn(s);
           P.Audio.violinOn('bow', b.midi, 0.85);
           self.emitBow('start');
+          clearInterval(self.bowTick);
+          self.bowTick = setInterval(function () { self.bowLevel(); }, 40);
         }
       } else if (s !== b.s) {                                     // mudança de corda
         b.s = s; b.dir = d; b.rev = 0;
@@ -322,9 +362,6 @@
         b.rev += Math.abs(dx);
         if (b.rev >= 6) { b.dir = d; b.rev = 0; P.Audio.violinDip('bow'); self.emitBow('dir'); }
       } else b.rev = 0;
-      if (b.sounding) P.Audio.violinLevel('bow', Math.max(0.6, Math.min(1.15, 0.6 + b.speed / 1500 * 0.55)));
-      clearTimeout(self.bowTimer);
-      self.bowTimer = setTimeout(function () { self.stopStroke(); }, 130);   // arco parado → o som apaga-se
     });
     function end(e) {
       var b = self.bp;
