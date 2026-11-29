@@ -202,6 +202,13 @@
     this.bowStick.classList.remove('show');
     this.setBowTarget(-1, 0);
     this.layout();
+    if (on) {                                          // arco pousado, sempre à vista, até ao primeiro golpe
+      var self = this;
+      requestAnimationFrame(function () {
+        var r = self.bowLanes.getBoundingClientRect();
+        if (r.width) self.bowStick.style.transform = 'translate(' + (r.width * 0.82).toFixed(1) + 'px,' + (1.5 * r.height / 4).toFixed(1) + 'px)';
+      });
+    }
   };
   /* nota que soa numa corda: o dedo pisado mais alto, ou a corda solta */
   Fingerboard.prototype.semiOn = function (s) {

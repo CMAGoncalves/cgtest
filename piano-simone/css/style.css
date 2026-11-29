@@ -391,6 +391,7 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
 /* o arco desenhado: o talão (onde a mão pega) está no dedo; a vara estende-se para a esquerda */
 .bow-stick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 3; }
 .bow-stick.show { opacity: 1; }
+.vn.bow-on .bow-stick:not(.show) { opacity: .7; }
 .bow-stick i { position: absolute; right: 0; display: block; }
 .bow-wood { top: -17px; width: 82vw; max-width: 900px; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #b5702f, #6e3d12); transform: translateX(26px); }
 .bow-hair { top: -3px; width: 82vw; max-width: 900px; height: 5px; background: #f6efe0; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
@@ -420,3 +421,5 @@ canvas.fall { position: absolute; left: 0; top: 0; display: block; }
   #vfree .vn.bow-on { grid-template-columns: 70px 38% 1fr; }
   .bow-arrow { padding-right: 10px; } .bow-foot { font-size: 10px; padding: 3px 6px; }
 }
+
+.app-version { display: block; margin-top: 6px; font-size: 12px; opacity: .55; }
