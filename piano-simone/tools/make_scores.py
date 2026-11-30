@@ -6,7 +6,9 @@ Uso:  python3 tools/make_scores.py [--only <id> ...] [--keys] [--keep <dir>] [--
   - converte cada música para LilyPond (ficheiros .ly num directório temporário),
   - compila para scores/<id>.svg (uma única página alta por música),
   - compila também para MIDI e compara nota a nota com PianoSongs.parseTrack (verificação),
-  - escreve js/scores.js  (window.PianoScores = { id: {w, h}, ... }) só com as que passaram.
+  - gera também scores/<id>-notas.svg: a mesma partitura com os nomes das notas (Dó, Ré, Mi…) por baixo,
+  - escreve js/scores.js  (window.PianoScores = { id: {w, h, nh}, ... }) só com as que passaram
+    (nh = altura da variante com nomes; omitido se essa variante falhou).
 
 Requisitos: node, lilypond >= 2.24.   --keys mostra apenas a tabela de tonalidades inferidas.
 """
@@ -306,7 +308,10 @@ def voice_to_ly(events, total, num, den, pickup, speller, barpcs_by_bar, stats):
                     if ev is None:
                         toks.append((kind, 'r' + d))
                     else:
-                        ps = [ly_pitch(m, *speller.spell(m, n, barpcs)) for m, n in ev['notes']]
+                        sp_ = [speller.spell(m, n, barpcs) for m, n in ev['notes']]
+                        ps = [ly_pitch(m, *la) for (m, n), la in zip(ev['notes'], sp_)]
+                        if s >= b0 and a == s2 and i == 0:       # início da nota: um nome por ataque
+                            stats['names'].append(sp_)
                         body = ps[0] if len(ps) == 1 else '<' + ' '.join(ps) + '>'
                         tie = '' if (last_piece and i == len(pieces) - 1) else '~'
                         toks.append((kind, body + d + tie))
@@ -360,7 +365,25 @@ def bar_clefs(events, start, bar_index, nbars):
         out.append(cur)
     return out
 
-def build_ly(song, midi=True):
+SOLFEGE = {'C': 'Dó', 'D': 'Ré', 'E': 'Mi', 'F': 'Fá', 'G': 'Sol', 'A': 'Lá', 'B': 'Si'}
+LYRIC_SIZE = {1: 0, 2: 0, 3: -1, 4: -2, 5: -3}
+
+def name_markup(letter, alt):
+    """Nome da nota em solfejo; o sustenido/bemol é desenhado com o glifo musical (fica como path no SVG)."""
+    if not alt: return '"%s"' % SOLFEGE[letter]
+    return '\\concat { "%s" \\hspace #0.1 \\raise #0.55 \\fontsize #-3 \\%s }' % (SOLFEGE[letter], 'sharp' if alt > 0 else 'flat')
+
+def lyric_syllable(spelled, hand, stack):
+    """spelled: [(letra, alteração)] do grave para o agudo.  Acordes: empilhados (agudo em cima) ou só a
+    nota de cima (direita) / de baixo (esquerda)."""
+    if len(spelled) == 1 or not stack:
+        la = spelled[0] if (len(spelled) == 1 or hand == 'left') else spelled[-1]
+        m = name_markup(*la)
+        return m if m.startswith('"') else '\\markup ' + m
+    return '\\markup \\override #\'(baseline-skip . 2.1) \\center-column { %s }' % ' '.join(
+        '\\line { %s }' % name_markup(*la) for la in reversed(spelled))
+
+def build_ly(song, midi=True, names=False):
     num, den = song['timeSig']
     pickup = parse_dur(str(song.get('pickup') or 0)) if not isinstance(song.get('pickup'), float) else F(song['pickup']).limit_denominator(64)
     tracks, total = {}, F(0)
@@ -380,10 +403,14 @@ def build_ly(song, midi=True):
         for e in evs:
             b = bar_index(e['start'])
             barpcs.setdefault(b, set()).update(m % 12 for m, _ in e['notes'])
-    stats = dict(tuplets=0, rests=0, clefchanges=0)
-    voices, clefs = {}, {}
+    stats = dict(tuplets=0, rests=0, clefchanges=0, names=[])
+    voices, clefs, lyrics = {}, {}, {}
+    stack = song['level'] <= 3                 # níveis 4–5: só a nota de cima (dir.) / de baixo (esq.)
     for h, evs in tracks.items():
+        stats['names'] = []
         voices[h], bars = voice_to_ly(evs, total, num, den, pickup, speller, barpcs, stats)
+        assert len(stats['names']) == len(evs), 'nomes: %d para %d notas' % (len(stats['names']), len(evs))
+        lyrics[h] = ' '.join(lyric_syllable(sp_, h, stack) for sp_ in stats['names'])
         clefs[h] = choose_clef(evs, 'treble' if h == 'right' else 'bass')
         seq = bar_clefs(evs, clefs[h], bar_index, len(bars))
         clefs[h] = seq[0]
@@ -403,9 +430,14 @@ def build_ly(song, midi=True):
             k = 1 if pickup else 0
             if k + 1 < len(body):
                 body[k + 1] = '\\omit TupletNumber ' + body[k + 1]
-        return '\\new Staff { %s\n  %s \\bar "|." }' % (pre, ' |\n  '.join(body))
+        st = '\\new Staff { \\new Voice = "%s" { %s\n  %s \\bar "|." } }' % (h, pre, ' |\n  '.join(body))
+        if names:
+            st += '\n\\new Lyrics \\lyricsto "%s" { \\lyricmode { %s } }' % (h, lyrics[h])
+        return st
     if 'left' in tracks:
         music = '\\new PianoStaff <<\n%s\n%s\n>>' % (staff('right'), staff('left'))
+    elif names:
+        music = '<<\n%s\n>>' % staff('right')
     else:
         music = staff('right')
     size = STAFF_SIZE.get(song['level'], 20)
@@ -429,10 +461,12 @@ tupletOn = \\once \\override TupletNumber.stencil = #ly:tuplet-number::print
 %(music)s
   \\layout {
     \\context { \\Score \\override BarNumber.font-size = #0 \\override BarNumber.self-alignment-X = #LEFT \\override SpacingSpanner.common-shortest-duration = #(ly:make-moment 1/%(csd)d) }
+    \\context { \\Lyrics \\override LyricText.font-size = #%(lsize)d \\override LyricSpace.minimum-distance = #0.7
+      \\override VerticalAxisGroup.nonstaff-relatedstaff-spacing.padding = #0.8 }
   }
 %(midi)s
 }
-''' % dict(size=size, w=PAPER_W_MM, music=music, sysdist=13 if 'left' in tracks else 11,
+''' % dict(size=size, w=PAPER_W_MM, music=music, sysdist=13 if 'left' in tracks else 11, lsize=LYRIC_SIZE.get(song['level'], -2),
            csd=8 if song['level'] <= 3 else 16,
            midi='  \\midi { \\tempo 4 = %d }' % int(song['bpm']) if midi else '')
     info = dict(fifths=fifths, mode=mode, key=key_name(fifths, mode), auto=kinfo['auto'], outside=kinfo['outside'],
@@ -558,6 +592,23 @@ def compile_song(song, tmp):
     size = None
     if not errs:
         size = postprocess_svg(svg, os.path.join(SCORES_DIR, sid + '.svg'))
+    # variante com os nomes das notas (solfejo) por baixo
+    nh, nerrs = None, []
+    npath = os.path.join(SCORES_DIR, sid + '-notas.svg')
+    if not errs:
+        try:
+            nly, _ = build_ly(song, midi=False, names=True)
+            open(os.path.join(d, 'notas.ly'), 'w', encoding='utf-8').write(nly)
+            r = subprocess.run(['lilypond', '--svg', '-dno-point-and-click', '-o', 'notas', 'notas.ly'],
+                               cwd=d, capture_output=True, text=True)
+            if r.returncode != 0: nerrs.append('lilypond falhou: ' + r.stderr[-300:])
+            warns = [l for l in r.stderr.splitlines() if re.search(r'warning|aviso|error|erro', l) and 'unsupported formats' not in l]
+            if warns: nerrs.append('avisos: ' + ' / '.join(warns[:3]))
+            if not nerrs: nh = postprocess_svg(os.path.join(d, 'notas.svg'), npath)[1]
+        except Exception as ex:
+            nerrs.append('%r' % ex)
+    if nh is None and os.path.exists(npath): os.remove(npath)
+    if info is not None: info['nh'], info['nerrs'] = nh, nerrs
     return sid, size, info, errs
 
 def main():
@@ -584,24 +635,32 @@ def main():
     if a.only and os.path.exists(MANIFEST):
         m = re.search(r'=\s*(\{.*\})\s*;', open(MANIFEST, encoding='utf-8').read(), re.S)
         if m: manifest = json.loads(m.group(1))
-    failed = []
+    failed, nonames = [], []
     with ThreadPoolExecutor(a.jobs) as ex:
         for sid, size, info, errs in ex.map(lambda s: compile_song(s, tmp), sel):
             if errs:
                 failed.append(sid); manifest.pop(sid, None)
-                p = os.path.join(SCORES_DIR, sid + '.svg')
-                if os.path.exists(p): os.remove(p)
+                for p in (os.path.join(SCORES_DIR, sid + '.svg'), os.path.join(SCORES_DIR, sid + '-notas.svg')):
+                    if os.path.exists(p): os.remove(p)
                 print('FALHOU %-28s %s' % (sid, ' | '.join(errs)))
             else:
                 manifest[sid] = {'w': size[0], 'h': size[1]}
-                print('ok     %-28s %-12s %4dx%-5d %6.0f kB  MIDI confere' % (
-                    sid, info['key'], size[0], size[1], os.path.getsize(os.path.join(SCORES_DIR, sid + '.svg')) / 1024))
+                if info['nh']: manifest[sid]['nh'] = info['nh']
+                else: nonames.append(sid)
+                print('ok     %-28s %-12s %4dx%-5d %6.0f kB  MIDI confere  notas: %s' % (
+                    sid, info['key'], size[0], size[1], os.path.getsize(os.path.join(SCORES_DIR, sid + '.svg')) / 1024,
+                    ('h=%d %.0f kB' % (info['nh'], os.path.getsize(os.path.join(SCORES_DIR, sid + '-notas.svg')) / 1024)) if info['nh'] else 'FALHOU ' + ' | '.join(info['nerrs'])))
     order = [s['id'] for s in songs]
     manifest = {k: manifest[k] for k in order if k in manifest}
     with open(MANIFEST, 'w', encoding='utf-8') as fh:
         fh.write('/* Gerado por tools/make_scores.py — não editar à mão. */\nwindow.PianoScores = ' +
                  json.dumps(manifest, indent=0, ensure_ascii=False).replace('\n', ' ').replace('}, ', '},\n  ').replace('{ "', '{\n  "', 1)[:-2] + '\n};\n')
+    if not a.only:                              # limpa partituras de músicas que já não existem
+        keep = {k + '.svg' for k in manifest} | {k + '-notas.svg' for k, v in manifest.items() if 'nh' in v}
+        for f in os.listdir(SCORES_DIR):
+            if f.endswith('.svg') and f not in keep: os.remove(os.path.join(SCORES_DIR, f))
     if not a.keep: shutil.rmtree(tmp, ignore_errors=True)
+    if nonames: print('sem variante com nomes: ' + ', '.join(nonames))
     tot = sum(os.path.getsize(os.path.join(SCORES_DIR, f)) for f in os.listdir(SCORES_DIR) if f.endswith('.svg'))
     print('\n%d partituras no manifesto, %d falharam%s; scores/ = %.1f MB' % (
         len(manifest), len(failed), (' (' + ', '.join(failed) + ')') if failed else '', tot / 1e6))

@@ -89,6 +89,7 @@
   function goHome() {
     if (game) game.stop();
     if (quiz) quiz.stop();
+    stopMetro(); livreMetroOn = false; curMode = null; $('song').classList.remove('livre'); $('pick').classList.remove('show');
     stopTuners();
     if (freeFb) freeFb.clear();
     P.Audio.stopAll();
@@ -138,11 +139,12 @@
   }
   function openSong(song) {
     current = song; curMode = null;
+    stopMetro(); livreMetroOn = false; $('song').classList.remove('livre');
     hideOverlays(); stopConfetti();
     show('song');
     applyInstrument();
     $('song-title').textContent = song.title;
-    $('song-score').hidden = $('start-score').hidden = !scoreInfo(song);
+    $('song-score').hidden = $('start-score').hidden = $('seg-free').hidden = $('btn-mode-free').hidden = !scoreInfo(song);
     $('score-view').classList.remove('show');
     setSeg('mode-seg', 'data-mode', '');
     showStart(true);
@@ -224,14 +226,139 @@
     P.Audio.unlock();
     optsDirtyFromScore = false;
     hideOverlays(); stopConfetti();
+    if (mode === 'free' && !scoreInfo(current)) mode = 'learn';         // Livre precisa de partitura
     lastMode = curMode = mode;
+    syncGame();
+    setSeg('mode-seg', 'data-mode', mode);
+    if (mode === 'free') { enterLivre(); updatePauseBtn(); return; }
+    leaveLivre();
+    game.start(mode);
+    updatePauseBtn();
+  }
+  function syncGame() {
     game.hands = opts.hands; game.speed = opts.speed; game.showNames = opts.labels;
     game.acc = opts.acc; game.use4 = opts.use4; game.metro = opts.metro;
     game.bow = game.isViolin() && opts.bow; game.bowStrict = opts.bowDir;
     if (game.loadKey !== [current.id, game.instrument, game.acc, game.use4].join('|')) game.load(current);
-    setSeg('mode-seg', 'data-mode', mode);
-    game.start(mode);
-    updatePauseBtn();
+  }
+
+  /* ---------- modo Livre: a pauta por cima, o instrumento livre por baixo; nada espera, nada é avaliado ---------- */
+  var lZoomIdx = 1, livreMetroOn = false, metroTimer = 0, metroNext = 0, metroCount = 0;
+  function isLivre() { return curMode === 'free' && $('song').classList.contains('livre'); }
+  function scoreNames() { return Store.get('scoreNames', true) !== false; }
+  /* imagem da pauta: com nomes das notas (<id>-notas.svg) se existir (nh) e a opção estiver ligada */
+  function setScoreImg(img, song) {
+    var info = scoreInfo(song); if (!info) return;
+    var names = !!(info.nh && scoreNames()), src = 'scores/' + song.id + (names ? '-notas' : '') + '.svg';
+    if (img.getAttribute('data-src') === src) return;
+    img.setAttribute('data-src', src);
+    img.setAttribute('data-names', names ? '1' : '0');
+    if (info.w && info.h) { img.setAttribute('width', info.w); img.setAttribute('height', names ? info.nh : info.h); }
+    img.src = src;
+  }
+  function refreshNames() {
+    var info = scoreInfo(current), has = !!(info && info.nh), on = scoreNames();
+    ['livre-names', 'score-names'].forEach(function (id) { $(id).hidden = !has; $(id).classList.toggle('on', on); });
+    if (!info) return;
+    if (scoreOpen()) setScoreImg($('score-img'), current);
+    if (isLivre()) setScoreImg($('livre-img'), current);
+  }
+  function livreZoom() {
+    var sc = $('livre-scroll'), base = Math.min(sc.clientWidth, 1100, Math.max(640, sc.clientHeight * 3.6));   // painel baixo: pauta mais pequena, para caberem mais compassos
+    if (base) $('livre-img').style.width = Math.round(base * ZOOMS[lZoomIdx]) + 'px';
+    $('livre-zoom-out').disabled = lZoomIdx === 0; $('livre-zoom-in').disabled = lZoomIdx === ZOOMS.length - 1;
+  }
+  function relayoutSong() { if (game.isViolin()) songFb.layout(); else songKb.layout(); }
+  function clearGuides() {
+    if (game.isViolin()) { songFb.setLit({}); songFb.setBowTarget(-1, 0); } else songKb.setLit({});
+    $('song-progress').style.width = '0%';
+  }
+  function updateLivreTools() {
+    var playing = game.isActive();
+    $('livre-play').textContent = playing ? '⏹ Parar' : '▶ Ouvir';
+    $('livre-play').classList.toggle('on', playing);
+    $('livre-metro').classList.toggle('on', livreMetroOn);
+  }
+  function enterLivre() {
+    game.stop();
+    stopMetro();
+    $('song').classList.add('livre');
+    setScoreImg($('livre-img'), current);
+    refreshNames();
+    relayoutSong();
+    livreZoom();
+    $('livre-scroll').scrollTop = 0; $('livre-scroll').scrollLeft = 0;
+    clearGuides();
+    if (livreMetroOn) startMetro();
+    updateLivreTools();
+  }
+  function leaveLivre() {
+    stopMetro(); livreMetroOn = false;
+    if (!$('song').classList.contains('livre')) return;
+    $('song').classList.remove('livre');
+    relayoutSong();
+  }
+  /* ▶ Ouvir (opcional): toca a peça uma vez com o som do instrumento; o instrumento continua livre */
+  function livrePlay() {
+    P.Audio.unlock();
+    if (game.isActive()) { game.stop(); livreStopped(); return; }
+    syncGame();
+    game.metro = livreMetroOn;
+    stopMetro();
+    game.vnKey = null;
+    game.start('listen');
+    updateLivreTools(); updatePauseBtn();
+  }
+  function livreStopped() {
+    clearGuides();
+    if (livreMetroOn && isLivre()) startMetro();
+    updateLivreTools(); updatePauseBtn();
+  }
+  /* metrónomo sozinho, ao andamento da música × velocidade (agendado em tempo do AudioContext) */
+  function startMetro() {
+    stopMetro();
+    var ts = current.timeSig, unit = (ts[1] === 8 && ts[0] % 3 === 0) ? 1.5 : 4 / ts[1];
+    var per = Math.max(1, Math.round(PianoSongs.barLength(current) / unit)), dt = unit / (current.bpm / 60 * opts.speed);
+    metroNext = P.Audio.now() + 0.1; metroCount = 0;
+    metroTimer = setInterval(function () {
+      var now = P.Audio.now();
+      if (metroNext < now - 0.3) metroNext = now + 0.05;
+      while (metroNext < now + 0.15) { P.Audio.click(metroNext, metroCount % per === 0); metroCount++; metroNext += dt; }
+    }, 40);
+  }
+  function stopMetro() { clearInterval(metroTimer); metroTimer = 0; }
+  function toggleLivreMetro() {
+    P.Audio.unlock();
+    livreMetroOn = !livreMetroOn;
+    if (!game.isActive()) { if (livreMetroOn) startMetro(); else stopMetro(); }
+    updateLivreTools();
+  }
+  /* "Escolher música…" nos ecrãs livres: lista só com músicas com pauta (e, no violino, que caibam na 1.ª posição) */
+  function openPick(inst) {
+    var html = '', levels = {};
+    songs.forEach(function (s) {
+      if (!scoreInfo(s) || (inst === 'violin' && !V.playable(s))) return;
+      (levels[s.level || 1] = levels[s.level || 1] || []).push(s);
+    });
+    Object.keys(levels).sort(function (a, b) { return a - b; }).forEach(function (l) {
+      html += '<div class="pick-level lvl-' + l + '"><h3>Nível ' + esc(l) + ' <small>' + ((LEVELS[l] || {}).name || '') + '</small></h3><div class="pick-songs">';
+      levels[l].forEach(function (s) { html += '<button class="pick-song" data-pick="' + esc(s.id) + '"><b>' + esc(s.title) + '</b><small>' + esc(s.composer || '') + '</small></button>'; });
+      html += '</div></div>';
+    });
+    $('pick-list').innerHTML = html || '<p class="empty">Ainda não há músicas com pauta.</p>';
+    $('pick-title').textContent = inst === 'violin' ? '🎻 Escolhe uma música para o violino' : '🎹 Escolhe uma música para o piano';
+    $('pick').setAttribute('data-inst', inst);
+    $('pick').classList.add('show');
+  }
+  function pickSong(id) {
+    var inst = $('pick').getAttribute('data-inst'), song = null;
+    for (var i = 0; i < songs.length; i++) if (songs[i].id === id) song = songs[i];
+    $('pick').classList.remove('show');
+    if (!song) return;
+    stopTuners(); if (freeFb) freeFb.clear(); P.Audio.stopAll();
+    setInstrumentPref(inst);
+    openSong(song);
+    startMode('free');
   }
   function updatePauseBtn() { $('song-pause').textContent = game.paused ? '▶' : '⏸'; }
   function togglePause() {
@@ -247,6 +374,7 @@
   }
 
   function showResults(res) {
+    if (curMode === 'free') { livreStopped(); updateScoreTools(); return; }       // modo Livre: sem cartão, sem estrelas
     if (scoreOpen() && res.mode === 'listen') { updateScoreTools(); return; }   // a seguir a partitura: sem cartão por cima
     var title, msg, stats = '', nextLabel, nextFn, violin = res.instrument === 'violin';
     if (res.mode === 'listen') {
@@ -313,13 +441,10 @@
     var info = scoreInfo(current);
     if (!info) return;
     if (game.isActive() && !game.paused) { game.pause(); updatePauseBtn(); }
-    var img = $('score-img'), src = 'scores/' + current.id + '.svg';
     $('score-view').classList.remove('missing');
-    if (img.getAttribute('data-id') !== current.id) {
-      img.setAttribute('data-id', current.id);
-      if (info.w && info.h) { img.setAttribute('width', info.w); img.setAttribute('height', info.h); }
-      img.src = src;
-    }
+    $('score-view').classList.add('show');
+    setScoreImg($('score-img'), current);
+    refreshNames();
     $('score-title').textContent = current.title;
     $('score-composer').textContent = current.composer || '';
     $('score-view').classList.add('show');
@@ -333,6 +458,7 @@
   /* ▶ dentro da partitura: ouvir a música enquanto se segue a pauta */
   function scorePlay() {
     P.Audio.unlock();
+    if (isLivre()) { livrePlay(); updateScoreTools(); return; }
     if (game.isActive() && game.mode === 'listen' && !optsDirtyFromScore) { if (game.paused) game.resume(); else game.pause(); }
     else startMode('listen');
     updatePauseBtn(); updateScoreTools();
@@ -341,6 +467,7 @@
     var i = SPEEDS.indexOf(opts.speed);
     opts.speed = SPEEDS[(i + 1) % SPEEDS.length];
     Store.set('speed', opts.speed);
+    if (isLivre()) { if (game.isActive()) { game.stop(); livrePlay(); } else if (livreMetroOn) startMetro(); updateScoreTools(); return; }
     if (game.isActive() && game.mode === 'listen' && !game.paused) startMode('listen');
     else if (game.isActive()) optsDirtyFromScore = true;
     updateScoreTools();
@@ -450,7 +577,8 @@
     quiz = new P.Quiz(quizKb, { q: $('quiz-q'), opts: $('quiz-opts'), fb: $('quiz-fb'), streak: $('quiz-streak'), best: $('quiz-best') }, Store);
     P.app = {
       game: game, quiz: quiz, store: Store, openSong: openSong, startMode: startMode, songKb: songKb, songFb: songFb, freeFb: freeFb,
-      setInstrument: setInstrumentPref, opts: opts,
+      setInstrument: setInstrumentPref, opts: opts, openPick: openPick,
+      livre: { active: isLivre, metro: function () { return !!metroTimer; } },
     };
     applyLabels();
     buildHome();
@@ -473,6 +601,19 @@
     $('song-pause').onclick = togglePause;
     $('song-score').onclick = $('start-score').onclick = function (e) { e.stopPropagation(); openScore(); };
     $('score-close').onclick = closeScore;
+    $('score-names').onclick = $('livre-names').onclick = function () { Store.set('scoreNames', !scoreNames()); refreshNames(); };
+    $('livre-play').onclick = livrePlay;
+    $('livre-metro').onclick = toggleLivreMetro;
+    $('livre-zoom-in').onclick = function () { if (lZoomIdx < ZOOMS.length - 1) { lZoomIdx++; livreZoom(); } };
+    $('livre-zoom-out').onclick = function () { if (lZoomIdx > 0) { lZoomIdx--; livreZoom(); } };
+    window.addEventListener('resize', function () { if (isLivre()) setTimeout(livreZoom, 60); });
+    $('free-pick').onclick = function () { openPick('piano'); };
+    $('vfree-pick').onclick = function () { openPick('violin'); };
+    $('pick-close').onclick = function () { $('pick').classList.remove('show'); };
+    $('pick-list').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.pick-song') : null;
+      if (b) { P.Audio.unlock(); pickSong(b.getAttribute('data-pick')); }
+    });
     $('score-play').onclick = scorePlay;
     $('score-speed').onclick = scoreSpeed;
     $('score-zoom-in').onclick = function () { if (zoomIdx < ZOOMS.length - 1) { zoomIdx++; applyZoom(); } };
@@ -526,7 +667,8 @@
     });
     window.addEventListener('keydown', function (e) {
       if (e.code === 'Escape') {
-        if (scoreOpen()) closeScore();
+        if ($('pick').classList.contains('show')) $('pick').classList.remove('show');
+        else if (scoreOpen()) closeScore();
         else if ($('start-card').classList.contains('show')) closeStart();
         else if (screen !== 'home') goHome();
       } else if (e.code === 'Space' && screen === 'song' && !scoreOpen() && !$('start-card').classList.contains('show') && !$('results').classList.contains('show')) {

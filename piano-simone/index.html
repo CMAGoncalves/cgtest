@@ -35,7 +35,7 @@
   <footer class="home-foot">
     <button id="btn-midi" class="link-btn" hidden>🎛️ Ligar teclado MIDI</button>
     <span id="midi-status"></span>
-    <span class="app-version">Versão 4 · piano, violino com arco (mão esquerda nas notas, direita no arco), partituras</span>
+    <span class="app-version">Versão 5 · piano, violino com arco, partituras, modo Livre com a pauta</span>
   </footer>
 </section>
 
@@ -48,6 +48,7 @@
       <button data-mode="listen">👂 <span>Ouvir</span></button>
       <button data-mode="learn">🐢 <span>Aprender</span></button>
       <button data-mode="play">🎮 <span>Tocar</span></button>
+      <button data-mode="free" id="seg-free" hidden>📖 <span>Livre</span></button>
     </div>
     <button class="icon-btn" id="song-score" aria-label="Partitura" title="Partitura" hidden>🎼</button>
     <button class="icon-btn" id="song-restart" aria-label="Recomeçar" title="Recomeçar">↻</button>
@@ -58,6 +59,17 @@
   <div class="stage">
     <div id="song-kb"></div>
     <div id="song-vn"></div>
+    <div class="livre-panel" id="livre-panel">
+      <header class="livre-head">
+        <button class="tog" id="livre-names" hidden>Nomes das notas</button>
+        <button class="pill-btn" id="livre-play">▶ Ouvir</button>
+        <button class="tog" id="livre-metro">Metrónomo</button>
+        <span class="livre-sp"></span>
+        <button class="icon-btn" id="livre-zoom-out" aria-label="Diminuir">A−</button>
+        <button class="icon-btn" id="livre-zoom-in" aria-label="Aumentar">A+</button>
+      </header>
+      <div class="livre-scroll" id="livre-scroll"><img id="livre-img" alt="Partitura" draggable="false"></div>
+    </div>
     <div class="hud">
       <div class="legend" id="legend">
         <span class="lg lg-r"><i></i>Mão direita</span>
@@ -127,6 +139,7 @@
         <button class="mode-btn m-listen" data-mode="listen"><b>👂 Ouvir</b><small>Ouve a música primeiro</small></button>
         <button class="mode-btn m-learn" data-mode="learn"><b>🐢 Aprender</b><small>A música espera por ti</small></button>
         <button class="mode-btn m-play" data-mode="play"><b>🎮 Tocar</b><small>Toca no ritmo certo!</small></button>
+        <button class="mode-btn m-free" data-mode="free" id="btn-mode-free" hidden><b>📖 Livre</b><small>Toca ao teu ritmo, com a pauta</small></button>
       </div>
     </div>
   </div>
@@ -136,6 +149,7 @@
       <button class="big-btn score-close" id="score-close" aria-label="Fechar partitura">✕ Fechar</button>
       <div class="score-titles"><b id="score-title"></b><span id="score-composer"></span></div>
       <div class="score-tools">
+        <button class="tog" id="score-names" hidden>Nomes das notas</button>
         <button class="icon-btn" id="score-play" aria-label="Ouvir / pausa" title="Ouvir a música">▶</button>
         <button class="pill-btn" id="score-speed" title="Velocidade">100%</button>
         <button class="icon-btn" id="score-zoom-out" aria-label="Diminuir">A−</button>
@@ -168,6 +182,7 @@
   <header class="topbar">
     <button class="icon-btn" id="free-back" aria-label="Voltar">←</button>
     <div class="song-title">🎶 Piano livre</div>
+    <button class="pill-btn" id="free-pick">🎼 Escolher música…</button>
     <button class="pill-btn" id="free-labels">Dó Ré Mi</button>
   </header>
   <div class="free-msg">
@@ -182,6 +197,7 @@
   <header class="topbar">
     <button class="icon-btn" id="vfree-back" aria-label="Voltar">←</button>
     <div class="song-title">🎻 Violino livre</div>
+    <button class="pill-btn" id="vfree-pick">🎼 Escolher música…</button>
     <button class="pill-btn" id="vfree-bow">Tocar com arco 🎻</button>
     <button class="pill-btn" id="vfree-labels">Dó Ré Mi</button>
   </header>
@@ -202,6 +218,15 @@
   </div>
   <div class="stage quiz-stage"><div id="quiz-kb"></div></div>
 </section>
+
+<div class="pick" id="pick">
+  <div class="card pick-card">
+    <button class="card-close" id="pick-close" aria-label="Fechar">✕</button>
+    <h2 id="pick-title">Escolhe uma música</h2>
+    <div class="composer">Vais tocar ao teu ritmo, com a pauta à frente.</div>
+    <div class="pick-list" id="pick-list"></div>
+  </div>
+</div>
 
 <canvas id="confetti"></canvas>
 
